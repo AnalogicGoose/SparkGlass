@@ -32,10 +32,19 @@ ok() { printf '  OK: %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf '  FAIL: %s\n' "$1"; fail=$((fail + 1)); }
 
 note "Building"
-cargo build -p spark_glass --bins --examples --lib
+cargo build -p spark_glass --lib --no-default-features
+cargo build -p spark_glass --lib --examples
+cargo build -p spark_glass --bin spark_glass --features reference
+
+note "Dependency hygiene (default Cargo consumer)"
+if cargo tree -p spark_glass --edges normal | grep -qE '^(├──|└──) (macroquad|image|gtk4|winit|glutin) '; then
+    bad "default spark_glass dependency tree pulls unwanted crates"
+else
+    ok "default spark_glass depends only on glam + glow"
+fi
 
 note "Capturing each backend's output (headless glReadPixels, frame 5)"
-SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass >/dev/null 2>&1 || true
+SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass --features reference >/dev/null 2>&1 || true
 SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/sandbox.png" timeout 15 cargo run -p spark_glass --example sandbox >/dev/null 2>&1 || true
 SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/ffi_smoke.png" timeout 15 cargo run -p spark_glass --example ffi_smoke >/dev/null 2>&1 || true
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then

@@ -85,13 +85,14 @@ This crate lives nested inside an unrelated outer Cargo workspace
 possibly resolve against the wrong lockfile.
 
 ```sh
-cargo build --all-targets        # everything, including examples/tests
+cargo build --all-targets        # library + all examples (without Macroquad reference binary)
+cargo build --all-targets --all-features # everything, including the Macroquad reference app
 cargo test --lib                 # unit tests
 bash scripts/verify_backends.sh  # cross-backend byte-identity (sandbox / ffi / gtk / c_smoke)
 bash scripts/visual_regression.sh          # compare against committed goldens
 bash scripts/visual_regression.sh --update # only after a human confirms a visual change is correct
 cargo run --example parameter_sweep        # calibration candidates, never auto-picked
-cargo run                                  # interactive reference app + config mode
+cargo run --features reference             # interactive reference app + config mode
 ```
 
 ## The C ABI (`src/ffi/`, `include/spark_glass.h`)

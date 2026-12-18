@@ -50,30 +50,33 @@ pub unsafe extern "C" fn sg_create(loader: SGGlProc, width: f32, height: f32) ->
             Ok(cname) => loader(cname.as_ptr()),
             Err(_) => ptr::null(),
         });
-        let renderer = GlGlassRenderer::new(&gl, width, height);
-        Box::new(SparkGlassContext {
+        let renderer = GlGlassRenderer::try_new(&gl, width, height).ok()?;
+        Some(Box::new(SparkGlassContext {
             gl,
             renderer,
             textures: TextureRegistry::new(),
             last_error: None,
-        })
+        }))
     }));
     match result {
-        Ok(ctx) => Box::into_raw(ctx),
-        Err(_) => ptr::null_mut(),
+        Ok(Some(ctx)) => Box::into_raw(ctx),
+        Ok(None) | Err(_) => ptr::null_mut(),
     }
 }
 
-/// Destroys a context created by `sg_create`. Passing null is a no-op. GL
-/// resource teardown (§29) is still an OPEN question in the architecture
-/// doc; today this only frees the Rust-side state.
+/// Destroys a context created by `sg_create` and frees its GL resources.
+/// Passing null is a no-op.
+///
+/// The same GL context used at `sg_create` time (or a sharing context) must be
+/// current on the calling thread.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sg_destroy(ctx: *mut SparkGlassContext) {
     if ctx.is_null() {
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        drop(Box::from_raw(ctx));
+        let ctx = *Box::from_raw(ctx);
+        ctx.renderer.destroy(&ctx.gl);
     }));
 }
 

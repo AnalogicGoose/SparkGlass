@@ -192,8 +192,9 @@ float layer_shadow(vec2 p, vec2 half_size, float coverage) {
 
 // Contorno: tres drop shadows sin blur en Linear Burn (#DBDBDB claro, #A6A6A6
 // oscuro). Una con spread 0.5 alrededor de toda la forma y dos con spread -0.75
-// desplazadas ±1.25 px en X, que asoman por los laterales. Cada una se compone
-// por separado, así que en los laterales el oscurecimiento se acumula.
+// desplazadas ±1.25 px en X, que asoman por los laterales. Se unen con max para
+// quemar una sola vez donde se solapan; apilarlas oscurecía el doble los lados
+// de una cápsula y se leía como un borde cortado.
 vec3 layer_outline(vec3 backdrop, vec2 p, vec2 half_size, float coverage) {
     float ring_all = hard_coverage(merged_sd_shape(p, half_size + 0.5, u_radius + 0.5));
     float ring_left = hard_coverage(merged_sd_shape(p + vec2(1.25, 0.0), half_size - 0.75, u_radius - 0.75));
@@ -201,9 +202,8 @@ vec3 layer_outline(vec3 backdrop, vec2 p, vec2 half_size, float coverage) {
 
     vec3 burn = mix(LIGHT_OUTLINE_COLOR, DARK_OUTLINE_COLOR, u_tint_mode) - 1.0;
     vec3 col = backdrop;
-    col = mix(col, max(col + burn, 0.0), max(ring_all - coverage, 0.0));
-    col = mix(col, max(col + burn, 0.0), max(ring_left - coverage, 0.0));
-    col = mix(col, max(col + burn, 0.0), max(ring_right - coverage, 0.0));
+    float ring = max(max(ring_all, ring_left), ring_right);
+    col = mix(col, max(col + burn, 0.0), max(ring - coverage, 0.0));
     return col;
 }
 

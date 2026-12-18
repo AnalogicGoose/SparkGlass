@@ -18,6 +18,17 @@ show through near the boundary). Phase 6 (Windows) is paused, not done.
 Phase 8.5/8.8's knobs work but ship at `0` on every preset. Phase 9.2/9.4
 and Phase 7 haven't been started at all.
 
+**Latest sync (GoosicReborn `platform/linux` -> SparkGlass crate):** The
+production fixes from GoosicReborn (`layer_outline` non-stacking ring burn,
+GLSL 1.50 desktop GL core translation, `GlGlassRenderer::destroy` + `sg_destroy`,
+and `GlGlassRenderer::try_new` / `GlTarget::try_new`) are now upstreamed, and
+`spark_glass` is packaged as a lean Cargo library crate (`macroquad`/`image`
+gated behind `--features reference`, default dependencies `glam` + `glow` only).
+`scripts/verify_backends.sh` passes 5/5, `cargo package --allow-dirty` passes,
+and `scripts/visual_regression.sh` reports 8 golden diffs (`0.1017%`–`0.3281%`
+RMSE) from the `layer_outline` change — run `scripts/visual_regression.sh --update`
+once a human confirms the new outline look in `tests/visual_regression/diffs/`.
+
 ## Where things actually stand
 
 Read `docs/SparkGlass_IMPLEMENTATION_STATUS.md` first — it's the living

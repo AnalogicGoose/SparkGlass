@@ -91,6 +91,8 @@ typedef struct {
 typedef uint64_t SGTextureHandle;
 
 SparkGlassContext *sg_create(SGGlProc loader, float width, float height);
+/* Frees the context and its GL resources. The GL context must be current on
+ * the calling thread; passing NULL is a no-op. */
 void sg_destroy(SparkGlassContext *ctx);
 SGResult sg_resize(SparkGlassContext *ctx, float width, float height);
 

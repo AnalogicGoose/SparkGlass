@@ -21,10 +21,23 @@ The architectural rationale — why the host owns the context, why SDF, why GL b
 
 The active phase-by-phase development plan, including the current top priority (Apple Material Fidelity): **[`docs/SparkGlass_ROADMAP.md`](docs/SparkGlass_ROADMAP.md)**.
 
+## Using as a Cargo dependency
+
+```toml
+[dependencies]
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass" }
+```
+
+Default features include `ffi` (the C ABI) and pull only `glam` and `glow` — no Macroquad, `image`, windowing, or toolkit dependencies. To omit the C ABI symbols when importing purely from Rust:
+
+```toml
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", default-features = false }
+```
+
 ## Quick start
 
 ```bash
-cargo run                          # Macroquad reference — the visual baseline
+cargo run --features reference     # Macroquad reference — the visual baseline
 cargo run --example sandbox        # windowless-core renderer: winit + glutin, no Macroquad
 cargo run --example ffi_smoke      # the same renderer, driven only through the extern "C" ABI
 cargo run --example gtk_glarea     # embedded in a real GTK4 GtkGLArea
