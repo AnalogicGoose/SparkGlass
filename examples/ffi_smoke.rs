@@ -128,7 +128,7 @@ fn goosic_shell_elements(w: f32, h: f32, dark_mode: bool, tinted: bool) -> [SGGl
         make(2, content_cx, top_y, 360.0, 44.0, 22.0, 0.0, 1.0),
         make(3, w - 88.0, top_y, 40.0, 40.0, 20.0, 0.0, 1.0),
         make(4, w - 36.0, top_y, 40.0, 40.0, 20.0, 0.0, 1.0),
-        make(5, content_cx, h * 0.45, 460.0, 260.0, 14.0, 0.6, 1.0),
+        make(5, content_cx, h * 0.5, 460.0, 260.0, 14.0, 0.6, 1.0),
         make(6, content_cx, h - 62.0, 560.0, 68.0, 34.0, 0.0, 1.0),
     ]
 }

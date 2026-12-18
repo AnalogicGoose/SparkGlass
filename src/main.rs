@@ -278,7 +278,7 @@ fn build_demo_surfaces(demo: DemoScene, w: f32, h: f32, goosic_dark: bool, goosi
                 GlassPreset::SearchPill.build_surface(2, vec2(content_cx, 46.0), vec2(360.0, 44.0), goosic_dark, goosic_tint, 1.0),
                 GlassPreset::Circle.build_surface(3, vec2(w - 88.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
                 GlassPreset::Circle.build_surface(4, vec2(w - 36.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
-                GlassPreset::Card.build_surface(5, vec2(content_cx, h * 0.45), vec2(460.0, 260.0), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::Card.build_surface(5, vec2(content_cx, h * 0.5), vec2(460.0, 260.0), goosic_dark, goosic_tint, 1.0),
                 GlassPreset::PlayerPill.build_surface(6, vec2(content_cx, h - 62.0), vec2(560.0, 68.0), goosic_dark, goosic_tint, 1.0),
             ]
         }
@@ -415,38 +415,22 @@ fn draw_debug(scene: &GlassScene) {
 /// adaptive glass used elsewhere), since its own readability can't depend
 /// on the backdrop or demo currently showing through it.
 fn config_panel_glass(center: Vec2, size: Vec2) -> GlassSurface {
-    let (mut material, optics, lighting) = preset(GlassStyle::Thin, true);
-    material.dark_tint = true;
-    material.tint_opacity = 0.92;
-    GlassSurface {
-        id: u64::MAX,
-        geometry: GlassGeometry::RoundedRect {
-            center,
-            size,
-            radius: 14.0,
-            smoothing: 0.45,
-        },
-        material,
-        optics,
-        lighting,
-        interaction: GlassInteraction::Idle,
-        style: GlassStyle::Control,
-    }
+    let mut surface = GlassPreset::Card.build_surface(u64::MAX, center, size, true, 1.0, 1.0);
+    surface.material.tint_opacity = 0.94;
+    surface
 }
 
 /// A UI skin where every widget's background is transparent (or
 /// near-transparent for buttons/inputs, so they still read as
-/// interactive) with light text — meant to sit on top of
-/// `config_panel_glass`'s real glass instead of macroquad's own default
-/// gray widget skin. `Style`'s own fields are all `pub(crate)` inside
-/// macroquad, so this goes through the public `StyleBuilder` API rather
-/// than mutating a cloned default `Skin` field-by-field.
+/// interactive) with Goosic's monochrome neutral text (`#f6f6f9`) — meant
+/// to sit on top of `config_panel_glass`'s real glass instead of
+/// macroquad's own default gray widget skin.
 fn build_glass_skin(ui: &macroquad::ui::Ui) -> macroquad::ui::Skin {
-    let text = WHITE;
+    let text = Color::new(0.965, 0.965, 0.976, 1.0);
     let invisible = Color::new(0., 0., 0., 0.);
-    let control_bg = Color::new(1., 1., 1., 0.14);
-    let control_bg_hovered = Color::new(1., 1., 1., 0.24);
-    let control_bg_clicked = Color::new(1., 1., 1., 0.34);
+    let control_bg = Color::new(1., 1., 1., 0.08);
+    let control_bg_hovered = Color::new(1., 1., 1., 0.16);
+    let control_bg_clicked = Color::new(1., 1., 1., 0.24);
 
     let window_style = ui
         .style_builder()
@@ -637,11 +621,12 @@ async fn main() {
         // scrolls internally (macroquad's own built-in behavior) if
         // content ever exceeds panel_size, so nothing here needs to be
         // pixel-perfect to avoid clipping.
-        let panel_size = vec2(400.0, 640.0);
-        let panel_center = vec2(16.0 + panel_size.x * 0.5, 16.0 + panel_size.y * 0.5);
+        let panel_size = vec2(320.0, 620.0);
+        let panel_origin = vec2((w - panel_size.x - 16.0).max(16.0), 20.0);
+        let panel_center = panel_origin + panel_size * 0.5;
         if show_hud {
             root_ui().push_skin(&glass_skin);
-            widgets::Window::new(hash!(), vec2(16.0, 16.0), panel_size)
+            widgets::Window::new(hash!(), panel_origin, panel_size)
                 .label("SparkGlass Config")
                 .titlebar(true)
                 // Deliberately NOT movable: config_panel_glass() below

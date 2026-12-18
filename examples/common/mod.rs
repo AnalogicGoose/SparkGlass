@@ -127,7 +127,7 @@ fn build_goosic_shell(
         ),
         GlassPreset::Card.build_surface(
             5,
-            vec2(content_cx, height * 0.45),
+            vec2(content_cx, height * 0.5),
             vec2(460.0 * scale, 260.0 * scale),
             dark_mode,
             tint,

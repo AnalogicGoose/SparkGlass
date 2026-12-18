@@ -901,9 +901,10 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
   - `ffi` (`--features ffi`) enables `spark_glass::ffi` (`sg_*` C ABI exports); `reference` (`--features reference`) enables `macroquad` + `image` and the `spark_glass` interactive tuner binary.
   - `exclude` omits `tests/`, `docs/`, `c_smoke/`, `platform/`, `scripts/`, `AGENTS.md`, and `CLAUDE.md` from `cargo package` (37 files, 4.0 MiB unpacked / 3.7 MiB compressed).
   - `src/lib.rs` re-exports `glam`, `glow` (with `gl`), `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8`, and the `glass` vocabulary including `GlassPreset`, `preset_with_tint`, `toward_tinted`, `CLEAR_FROST_FACTOR`, and `CLEAR_TINT_FACTOR`.
-- **GoosicReborn presets & revamped test windows (`src/glass.rs`, `examples/common/mod.rs`, `examples/`, `src/main.rs`)**:
+- **GoosicReborn presets & Goosic-styled test windows (`src/glass.rs`, `examples/common/mod.rs`, `examples/common/goosic_gtk.css`, `examples/`, `src/main.rs`)**:
   - Added `GlassPreset` (Goosic's 12 production glass archetypes: `Sidebar`, `SidebarOverlay`, `SidePanel`, `PlayerPill`, `PlayerStacked`, `SearchPill`, `SegmentedPill`, `Capsule`, `Circle`, `ClearCapsule`, `ClearCircle`, `Card`), `preset_with_tint`, and `toward_tinted`.
-  - Revamped `examples/sandbox.rs`, `examples/ffi_smoke.rs`, `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs`, and `src/main.rs` around `ShowcaseScene::GoosicShell` and Goosic's 5 production profiles.
+  - Revamped `examples/gtk_glarea.rs` and `examples/gtk_glarea_overlay.rs` with Goosic's monochrome neutral palette (`#f6f6f9` on dark glass, `#1d1d24` on light glass, zero colour accent), borderless transparent controls seated directly inside each SparkGlass surface, slim sliders, segmented pills, and clear full-player chrome (`examples/common/goosic_gtk.css`, verified zero GTK CSS warnings).
+  - Revamped `examples/sandbox.rs`, `examples/ffi_smoke.rs`, and `src/main.rs` around `ShowcaseScene::GoosicShell` and Goosic's 5 production profiles, with `src/main.rs`'s config panel docked on the right using `GlassPreset::Card`.
 - **Branching model (`docs/BRANCHING.md`, `AGENTS.md`)**:
   - Adopted GoosicReborn's three-trunk branching model: `main` (release/deployment only), `develop` (production integration trunk), and `experimental` (R&D playground).
 

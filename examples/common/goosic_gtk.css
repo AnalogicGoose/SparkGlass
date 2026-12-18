@@ -1,0 +1,559 @@
+/* GoosicReborn design language adapted for SparkGlass GTK 4 test windows.
+ *
+ * Monochrome neutral palette (no colour accent so the backdrop carries the
+ * colour): white/near-white primary on dark glass, near-black on light glass,
+ * borderless transparent controls seated directly inside their glass surfaces.
+ */
+
+window.sg-window {
+  background: #1e1e1e;
+  color: #f6f6f9;
+}
+
+window.sg-window label {
+  color: #f6f6f9;
+}
+
+window.sg-window .sg-secondary {
+  color: #9e9ea7;
+}
+
+window.sg-window .sg-tertiary {
+  color: alpha(#f6f6f9, 0.50);
+}
+
+/* Light appearance overrides */
+window.sg-window.sg-light {
+  background: #fbfbfd;
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light label {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light .sg-secondary {
+  color: #5c5c66;
+}
+
+window.sg-window.sg-light .sg-tertiary {
+  color: alpha(#1d1d24, 0.48);
+}
+
+/* Clear full-player chrome: always light-on-artwork regardless of sg-light */
+.sg-clear-chrome,
+.sg-clear-chrome label,
+window.sg-window.sg-light .sg-clear-chrome,
+window.sg-window.sg-light .sg-clear-chrome label {
+  color: #f6f6f9;
+}
+
+/* Sidebar */
+.sg-sidebar {
+  background: transparent;
+  padding: 18px 12px 14px 12px;
+}
+
+.sg-brand {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sg-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: alpha(#f6f6f9, 0.46);
+  margin-top: 6px;
+}
+
+window.sg-window.sg-light .sg-section {
+  color: alpha(#1d1d24, 0.48);
+}
+
+separator.sg-divider {
+  background: alpha(white, 0.10);
+  min-height: 1px;
+  margin: 6px 0;
+}
+
+window.sg-window.sg-light separator.sg-divider {
+  background: alpha(black, 0.09);
+}
+
+button.sg-nav-btn {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  color: #f6f6f9;
+  min-height: 32px;
+  padding: 4px 10px;
+}
+
+button.sg-nav-btn:hover {
+  background: alpha(white, 0.06);
+}
+
+button.sg-nav-btn.sg-active {
+  background: alpha(white, 0.12);
+  color: #ffffff;
+}
+
+button.sg-nav-btn.sg-active label {
+  font-weight: 600;
+}
+
+window.sg-window.sg-light button.sg-nav-btn {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light button.sg-nav-btn:hover {
+  background: alpha(black, 0.05);
+}
+
+window.sg-window.sg-light button.sg-nav-btn.sg-active {
+  background: alpha(black, 0.09);
+  color: #1d1d24;
+}
+
+/* Segmented pill (Dark | Light, etc.) */
+.sg-segmented {
+  background: alpha(white, 0.08);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+window.sg-window.sg-light .sg-segmented {
+  background: alpha(black, 0.07);
+}
+
+.sg-segmented togglebutton {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: alpha(#f6f6f9, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 26px;
+  padding: 2px 10px;
+}
+
+.sg-segmented togglebutton:hover {
+  color: #ffffff;
+}
+
+.sg-segmented togglebutton:checked {
+  background: alpha(white, 0.18);
+  color: #ffffff;
+}
+
+window.sg-window.sg-light .sg-segmented togglebutton {
+  color: alpha(#1d1d24, 0.70);
+}
+
+window.sg-window.sg-light .sg-segmented togglebutton:checked {
+  background: #ffffff;
+  color: #1d1d24;
+  box-shadow: 0 1px 4px alpha(black, 0.12);
+}
+
+/* Slim Goosic slider */
+scale.sg-slider {
+  min-height: 18px;
+  padding: 2px 0;
+}
+
+scale.sg-slider trough {
+  min-height: 4px;
+  border-radius: 999px;
+  background: alpha(white, 0.22);
+}
+
+scale.sg-slider highlight {
+  background: alpha(white, 0.85);
+  border-radius: 999px;
+}
+
+scale.sg-slider slider {
+  min-width: 14px;
+  min-height: 14px;
+  margin: -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px alpha(black, 0.35);
+}
+
+window.sg-window.sg-light scale.sg-slider trough {
+  background: alpha(black, 0.16);
+}
+
+window.sg-window.sg-light scale.sg-slider highlight {
+  background: alpha(#1d1d24, 0.72);
+}
+
+/* Backdrop chips */
+button.sg-bg-chip {
+  background: alpha(white, 0.08);
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: alpha(#f6f6f9, 0.75);
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 34px;
+  min-height: 26px;
+  padding: 2px 8px;
+}
+
+button.sg-bg-chip:hover {
+  background: alpha(white, 0.14);
+}
+
+button.sg-bg-chip.sg-active {
+  background: alpha(white, 0.22);
+  color: #ffffff;
+}
+
+window.sg-window.sg-light button.sg-bg-chip {
+  background: alpha(black, 0.07);
+  color: alpha(#1d1d24, 0.75);
+}
+
+window.sg-window.sg-light button.sg-bg-chip:hover {
+  background: alpha(black, 0.12);
+}
+
+window.sg-window.sg-light button.sg-bg-chip.sg-active {
+  background: #ffffff;
+  color: #1d1d24;
+  box-shadow: 0 1px 4px alpha(black, 0.12);
+}
+
+/* Neutral switch */
+switch.sg-switch {
+  background: alpha(white, 0.18);
+  border: 0;
+  box-shadow: none;
+}
+
+switch.sg-switch:checked {
+  background: alpha(white, 0.45);
+}
+
+switch.sg-switch slider {
+  background: #ffffff;
+}
+
+window.sg-window.sg-light switch.sg-switch {
+  background: alpha(black, 0.16);
+}
+
+window.sg-window.sg-light switch.sg-switch:checked {
+  background: alpha(#1d1d24, 0.65);
+}
+
+/* Search pill & borderless entry */
+.sg-search-pill {
+  background: transparent;
+  padding: 0 16px;
+}
+
+.sg-search-pill image {
+  color: alpha(#f6f6f9, 0.78);
+}
+
+window.sg-window.sg-light .sg-search-pill image {
+  color: alpha(#1d1d24, 0.72);
+}
+
+entry.sg-search-entry {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  color: #f6f6f9;
+  caret-color: #f6f6f9;
+  font-size: 13.5px;
+  min-height: 36px;
+}
+
+entry.sg-search-entry:focus,
+entry.sg-search-entry:focus-within {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+
+entry.sg-search-entry placeholder {
+  color: alpha(#f6f6f9, 0.56);
+}
+
+window.sg-window.sg-light entry.sg-search-entry {
+  color: #1d1d24;
+  caret-color: #1d1d24;
+}
+
+window.sg-window.sg-light entry.sg-search-entry placeholder {
+  color: alpha(#1d1d24, 0.50);
+}
+
+/* Top-right circle icon buttons */
+button.sg-circle-btn,
+togglebutton.sg-circle-btn {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #f6f6f9;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+button.sg-circle-btn:hover,
+togglebutton.sg-circle-btn:hover {
+  background: alpha(white, 0.14);
+}
+
+window.sg-window.sg-light button.sg-circle-btn,
+window.sg-window.sg-light togglebutton.sg-circle-btn {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light button.sg-circle-btn:hover,
+window.sg-window.sg-light togglebutton.sg-circle-btn:hover {
+  background: alpha(black, 0.08);
+}
+
+/* Clear full-player pills and circles */
+button.sg-clear-pill,
+button.sg-clear-circle {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #f6f6f9;
+  padding: 0;
+}
+
+button.sg-clear-pill {
+  padding: 0 14px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+button.sg-clear-pill:hover,
+button.sg-clear-circle:hover {
+  background: alpha(white, 0.16);
+}
+
+/* Center Card */
+.sg-card {
+  background: transparent;
+  padding: 22px 26px;
+}
+
+.sg-card-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sg-card-subtitle {
+  font-size: 12.5px;
+}
+
+.sg-metric-key {
+  font-size: 11px;
+  font-weight: 600;
+  color: alpha(#f6f6f9, 0.50);
+}
+
+.sg-metric-val {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+window.sg-window.sg-light .sg-metric-key {
+  color: alpha(#1d1d24, 0.50);
+}
+
+/* Bottom Player Pill */
+.sg-player-pill {
+  background: transparent;
+  padding: 8px 18px;
+}
+
+.sg-art-badge {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 8px;
+  background: alpha(white, 0.14);
+  color: #f6f6f9;
+}
+
+window.sg-window.sg-light .sg-art-badge {
+  background: alpha(black, 0.08);
+  color: #1d1d24;
+}
+
+.sg-player-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sg-player-artist {
+  font-size: 11.5px;
+}
+
+scale.sg-progress {
+  min-height: 10px;
+  padding: 0;
+}
+
+scale.sg-progress trough {
+  min-height: 3px;
+  border-radius: 999px;
+  background: alpha(white, 0.22);
+}
+
+scale.sg-progress highlight {
+  background: alpha(white, 0.82);
+  border-radius: 999px;
+}
+
+scale.sg-progress slider {
+  min-width: 8px;
+  min-height: 8px;
+  margin: -3px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+window.sg-window.sg-light scale.sg-progress trough {
+  background: alpha(black, 0.16);
+}
+
+window.sg-window.sg-light scale.sg-progress highlight {
+  background: alpha(#1d1d24, 0.72);
+}
+
+button.sg-transport-btn,
+button.sg-play-btn {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #f6f6f9;
+  padding: 0;
+}
+
+button.sg-transport-btn {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+button.sg-play-btn {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+button.sg-transport-btn:hover,
+button.sg-play-btn:hover {
+  background: alpha(white, 0.14);
+}
+
+window.sg-window.sg-light button.sg-transport-btn,
+window.sg-window.sg-light button.sg-play-btn {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light button.sg-transport-btn:hover,
+window.sg-window.sg-light button.sg-play-btn:hover {
+  background: alpha(black, 0.08);
+}
+
+/* Account row at bottom of sidebar */
+.sg-account-row {
+  padding: 6px 4px;
+}
+
+.sg-account-avatar {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 999px;
+  background: #f6f6f9;
+  color: #1d1d24;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+window.sg-window label.sg-account-avatar {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light .sg-account-avatar {
+  background: #1d1d24;
+  color: #fbfbfd;
+}
+
+window.sg-window.sg-light label.sg-account-avatar {
+  color: #fbfbfd;
+}
+
+.sg-account-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Restrained floating dock for PresetGallery / ClassicReference */
+.sg-floating-dock {
+  background: alpha(#1e1e1e, 0.72);
+  border: 1px solid alpha(white, 0.16);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+window.sg-window.sg-light .sg-floating-dock {
+  background: alpha(#fbfbfd, 0.80);
+  border: 1px solid alpha(black, 0.10);
+}
+
+.sg-dock-btn {
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #f6f6f9;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sg-dock-btn:hover {
+  background: alpha(white, 0.12);
+}
+
+window.sg-window.sg-light .sg-dock-btn {
+  color: #1d1d24;
+}
+
+window.sg-window.sg-light .sg-dock-btn:hover {
+  background: alpha(black, 0.08);
+}
