@@ -1,34 +1,32 @@
-//! Empirical answer to the architecture doc's OPEN "GL State Ownership"
-//! question (§37): does GTK's own widget compositing (GSK) survive our GL
-//! calls leaving VAO/program/blend/texture-unit state dirty, with no
-//! save/restore on our side? `examples/gtk_glarea.rs` only ever has the
-//! `GLArea` on screen, so it can't answer that. This variant puts real
-//! native GTK widgets — a `Button`, a `Switch`, a `Label` — in a
-//! `gtk::Overlay` on top of the same `GLArea`, so their rendering runs
-//! immediately after ours on every frame.
+//! Native GTK4 controls composited in a `gtk::Overlay` over Goosic's
+//! `ShowcaseScene::GoosicShell` rendered by SparkGlass inside `GtkGLArea`.
 //!
-//! Per the doc's Rule 3 ("if OPEN, don't silently pick one — run the
-//! experiment"): this is that experiment, not a claim that the answer is
-//! settled. Run it and look — if the button/switch/label render crisply
-//! with no artifacts, that is evidence a minimal/no state contract may be
-//! enough on GTK; if they glitch, that's evidence the other way.
+//! Exercises the GL state isolation contract while letting you interact with
+//! real GTK4 widgets (sidebar nav, search entry, Dark/Light & Clear/Tinted
+//! controls inside the center card, and transport buttons inside the bottom
+//! player pill).
 //!
 //! Run with: `cargo run --example gtk_glarea_overlay`
 
-use std::cell::RefCell;
+mod common;
+
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use common::{BACKGROUNDS, ShowcaseScene, build_showcase_scene};
+use glow::HasContext;
 use gtk4::prelude::*;
-use gtk4::{Application, ApplicationWindow, Button, GLArea, Label, Overlay, Switch};
-use spark_glass::backend::gl::{GlGlassRenderer, upload_rgba8};
-use spark_glass::glass::*;
+use gtk4::{
+    Application, ApplicationWindow, Box as GtkBox, Button, Entry, GLArea, Label, Orientation,
+    Overlay, Scale, ToggleButton,
+};
+use spark_glass::{GlGlassRenderer, glam, upload_rgba8};
 
-const BACKGROUND: &[u8] = include_bytes!("../assets/image1.jpg");
 const APP_ID: &str = "org.analogicgoose.sparkglass.GtkGlAreaOverlaySandbox";
 
 struct GlState {
     gl: glow::Context,
-    renderer: GlGlassRenderer,
+    renderer: Option<GlGlassRenderer>,
     background: glow::NativeTexture,
     background_size: glam::Vec2,
 }
@@ -42,35 +40,23 @@ impl GlLoader {
     fn load() -> Self {
         let egl = unsafe { libloading::Library::new("libEGL.so.1") }.expect("libEGL.so.1 not found");
         let get_proc_address = *unsafe {
-            egl.get::<unsafe extern "C" fn(*const std::os::raw::c_char) -> *const std::ffi::c_void>(b"eglGetProcAddress\0")
+            egl.get::<unsafe extern "C" fn(*const std::os::raw::c_char) -> *const std::ffi::c_void>(
+                b"eglGetProcAddress\0",
+            )
         }
         .expect("eglGetProcAddress not found in libEGL");
-        Self { _egl: egl, get_proc_address }
+        Self {
+            _egl: egl,
+            get_proc_address,
+        }
     }
 
     fn get(&self, name: &str) -> *const std::ffi::c_void {
-        let Ok(cname) = std::ffi::CString::new(name) else { return std::ptr::null() };
+        let Ok(cname) = std::ffi::CString::new(name) else {
+            return std::ptr::null();
+        };
         unsafe { (self.get_proc_address)(cname.as_ptr()) }
     }
-}
-
-fn build_scene(width: f32, height: f32) -> GlassScene {
-    let (material, optics, lighting) = preset(GlassStyle::Regular, false);
-
-    GlassScene::new(vec![GlassSurface {
-        id: 1,
-        geometry: GlassGeometry::RoundedRect {
-            center: glam::vec2(width * 0.5, height * 0.4),
-            size: glam::vec2(640.0, 498.0),
-            radius: 34.0,
-            smoothing: 0.6,
-        },
-        material,
-        optics,
-        lighting,
-        interaction: GlassInteraction::Idle,
-        style: GlassStyle::Regular,
-    }])
 }
 
 fn build_ui(app: &Application) {
@@ -78,8 +64,13 @@ fn build_ui(app: &Application) {
     gl_area.set_hexpand(true);
     gl_area.set_vexpand(true);
 
+    let dark_mode = Rc::new(Cell::new(true));
+    let tint = Rc::new(Cell::new(1.0_f32));
     let state: Rc<RefCell<Option<GlState>>> = Rc::new(RefCell::new(None));
 
+    let render_state = state.clone();
+    let render_dark = dark_mode.clone();
+    let render_tint = tint.clone();
     gl_area.connect_render(move |area, _gdk_context| {
         let scale = area.scale_factor().max(1) as f32;
         let width = area.width() as f32 * scale;
@@ -88,25 +79,56 @@ fn build_ui(app: &Application) {
             return gtk4::glib::Propagation::Stop;
         }
 
-        let mut state = state.borrow_mut();
+        let mut state = render_state.borrow_mut();
         let state = state.get_or_insert_with(|| {
             let loader = GlLoader::load();
             let gl = unsafe { glow::Context::from_loader_function(|name| loader.get(name)) };
             let renderer = GlGlassRenderer::new(&gl, width, height);
-            let image = image::load_from_memory(BACKGROUND).expect("failed to decode background").to_rgba8();
+            let image = image::load_from_memory(BACKGROUNDS[0])
+                .expect("failed to decode background")
+                .to_rgba8();
             let image = image::imageops::flip_vertical(&image);
             let background_size = glam::vec2(image.width() as f32, image.height() as f32);
-            let background = unsafe { upload_rgba8(&gl, image.width() as i32, image.height() as i32, image.as_raw()) };
-            GlState { gl, renderer, background, background_size }
+            let background = unsafe {
+                upload_rgba8(&gl, image.width() as i32, image.height() as i32, image.as_raw())
+            };
+            GlState {
+                gl,
+                renderer: Some(renderer),
+                background,
+                background_size,
+            }
         });
 
-        state.renderer.resize_if_needed(&state.gl, width, height);
-        state.renderer.draw_backdrop(&state.gl, state.background, state.background_size);
-        let scene = build_scene(width, height);
-        state.renderer.render(&state.gl, &scene);
-        state.renderer.present(&state.gl, width as i32, height as i32);
+        if let Some(renderer) = state.renderer.as_mut() {
+            renderer.resize_if_needed(&state.gl, width, height);
+            renderer.draw_backdrop(&state.gl, state.background, state.background_size);
+            let scene = build_showcase_scene(
+                ShowcaseScene::GoosicShell,
+                width,
+                height,
+                render_dark.get(),
+                render_tint.get(),
+                scale,
+            );
+            renderer.render(&state.gl, &scene);
+            renderer.present(&state.gl, width as i32, height as i32);
+        }
 
         gtk4::glib::Propagation::Stop
+    });
+
+    let unrealize_state = state.clone();
+    gl_area.connect_unrealize(move |area| {
+        area.make_current();
+        if let Some(mut gl_state) = unrealize_state.borrow_mut().take()
+            && let Some(renderer) = gl_state.renderer.take()
+        {
+            unsafe {
+                renderer.destroy(&gl_state.gl);
+                gl_state.gl.delete_texture(gl_state.background);
+            }
+        }
     });
 
     let redraw_area = gl_area.clone();
@@ -115,37 +137,84 @@ fn build_ui(app: &Application) {
         gtk4::glib::ControlFlow::Continue
     });
 
-    // Real native GTK widgets, laid out by GTK itself (not by us), composited
-    // by GSK on top of the GLArea's rendered texture every frame. Nothing
-    // about their rendering goes through SparkGlass or our GL calls.
-    let button = Button::with_label("Native GTK Button");
-    button.set_halign(gtk4::Align::Start);
-    button.set_valign(gtk4::Align::Start);
-    button.set_margin_start(24);
-    button.set_margin_top(24);
+    let root = GtkBox::new(Orientation::Horizontal, 0);
+    root.set_hexpand(true);
+    root.set_vexpand(true);
 
-    let switch = Switch::new();
-    switch.set_active(true);
-    switch.set_halign(gtk4::Align::End);
-    switch.set_valign(gtk4::Align::Start);
-    switch.set_margin_end(24);
-    switch.set_margin_top(24);
+    // Left sidebar controls (aligned to the 240px GlassPreset::Sidebar).
+    let sidebar = GtkBox::new(Orientation::Vertical, 10);
+    sidebar.set_size_request(240, -1);
+    sidebar.set_margin_start(20);
+    sidebar.set_margin_end(20);
+    sidebar.set_margin_top(28);
+    let brand = Label::new(Some("Goosic"));
+    brand.add_css_class("title-2");
+    brand.set_halign(gtk4::Align::Start);
+    sidebar.append(&brand);
+    for item in ["Home", "Library", "Search", "Settings"] {
+        let btn = Button::with_label(item);
+        btn.set_halign(gtk4::Align::Fill);
+        sidebar.append(&btn);
+    }
 
-    let label = Label::new(Some("Native GTK Label composited over the glow renderer"));
-    label.set_halign(gtk4::Align::Center);
-    label.set_valign(gtk4::Align::End);
-    label.set_margin_bottom(24);
-    label.add_css_class("title-2");
+    // Content column overlays (Search pill, Center card, Bottom player pill).
+    let content = GtkBox::new(Orientation::Vertical, 0);
+    content.set_hexpand(true);
+    content.set_vexpand(true);
+
+    let search = Entry::new();
+    search.set_placeholder_text(Some("Search songs, artists, albums..."));
+    search.set_size_request(320, -1);
+    search.set_halign(gtk4::Align::Center);
+    search.set_margin_top(26);
+    content.append(&search);
+
+    let card_controls = GtkBox::new(Orientation::Vertical, 12);
+    card_controls.set_halign(gtk4::Align::Center);
+    card_controls.set_valign(gtk4::Align::Center);
+    card_controls.set_vexpand(true);
+    let card_title = Label::new(Some("SparkGlass Native GTK4 Overlay"));
+    card_title.add_css_class("title-3");
+    let dark_btn = ToggleButton::with_label("Dark Mode");
+    dark_btn.set_active(true);
+    let d = dark_mode.clone();
+    dark_btn.connect_toggled(move |btn| {
+        let active = btn.is_active();
+        btn.set_label(if active { "Dark Mode" } else { "Light Mode" });
+        d.set(active);
+    });
+    let tint_scale = Scale::with_range(Orientation::Horizontal, 0.0, 1.0, 0.05);
+    tint_scale.set_value(1.0);
+    tint_scale.set_size_request(220, -1);
+    let t = tint.clone();
+    tint_scale.connect_value_changed(move |s| {
+        t.set(s.value() as f32);
+    });
+    card_controls.append(&card_title);
+    card_controls.append(&dark_btn);
+    card_controls.append(&Label::new(Some("Clear <-> Tinted")));
+    card_controls.append(&tint_scale);
+    content.append(&card_controls);
+
+    let player_row = GtkBox::new(Orientation::Horizontal, 12);
+    player_row.set_halign(gtk4::Align::Center);
+    player_row.set_margin_bottom(42);
+    player_row.append(&Label::new(Some("Now Playing — Goosic Glass")));
+    player_row.append(&Button::with_label("Prev"));
+    player_row.append(&Button::with_label("Play"));
+    player_row.append(&Button::with_label("Next"));
+    content.append(&player_row);
+
+    root.append(&sidebar);
+    root.append(&content);
 
     let overlay = Overlay::new();
     overlay.set_child(Some(&gl_area));
-    overlay.add_overlay(&button);
-    overlay.add_overlay(&switch);
-    overlay.add_overlay(&label);
+    overlay.add_overlay(&root);
 
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("SparkGlass — GTK4 native widgets over GLArea (GL state experiment)")
+        .title("SparkGlass — Native GTK4 Overlay over Goosic Shell")
         .default_width(1280)
         .default_height(800)
         .child(&overlay)

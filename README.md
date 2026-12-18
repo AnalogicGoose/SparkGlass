@@ -25,22 +25,26 @@ The active phase-by-phase development plan, including the current top priority (
 
 ```toml
 [dependencies]
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass" }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", branch = "develop" }
 ```
 
-Default features include `ffi` (the C ABI) and pull only `glam` and `glow` — no Macroquad, `image`, windowing, or toolkit dependencies. To omit the C ABI symbols when importing purely from Rust:
+Feature flags:
 
-```toml
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", default-features = false }
-```
+- `gl` *(default)* — windowless `glow` OpenGL/GLES renderer (`glam` + `glow` only; no Macroquad, image decoders, or global `#[no_mangle]` C ABI symbols).
+- `ffi` *(opt-in, implies `gl`)* — C-compatible ABI (`sg_*` symbols, `include/spark_glass.h`).
+- `reference` *(opt-in)* — Phase 0 Macroquad reference renderer and interactive `spark_glass` app.
+- `default-features = false` — pure CPU scene model + Goosic `GlassPreset`s (`glam` only).
+
+See **[`docs/BRANCHING.md`](docs/BRANCHING.md)** for the `main` / `develop` / `experimental` workflow.
 
 ## Quick start
 
 ```bash
-cargo run --features reference     # Macroquad reference — the visual baseline
-cargo run --example sandbox        # windowless-core renderer: winit + glutin, no Macroquad
-cargo run --example ffi_smoke      # the same renderer, driven only through the extern "C" ABI
-cargo run --example gtk_glarea     # embedded in a real GTK4 GtkGLArea
+cargo run --features reference             # Macroquad reference + Goosic preset tuner
+cargo run --example sandbox                # winit + glutin + glow (Goosic Shell, interactive)
+cargo run --example ffi_smoke --features ffi # C ABI (extern "C") Goosic Shell
+cargo run --example gtk_glarea             # GTK4 GtkGLArea + interactive Goosic controls
+cargo run --example gtk_glarea_overlay     # Native GTK4 widgets composited over Goosic Shell
 ```
 
 Building the pure-C proof (`c_smoke/`) needs `gcc` plus EGL/GLES2 headers — see the comment at the top of `c_smoke/main.c` for exact build/run commands.

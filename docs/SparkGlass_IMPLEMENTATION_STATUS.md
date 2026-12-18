@@ -895,16 +895,23 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
   - `GlTarget::try_new` preserves the host's currently bound `DRAW_FRAMEBUFFER_BINDING` and cleans up partially created GL objects on failure.
   - `GlGlassRenderer::try_new` returns `Result<Self, String>` and `GlGlassRenderer::destroy(self, gl)` deletes all render targets, shader programs, VAO, and VBO.
   - `sg_create` uses `GlGlassRenderer::try_new` and `sg_destroy` calls `renderer.destroy(&gl)`.
-- **Lean Cargo crate structure (`Cargo.toml`, `src/lib.rs`)**:
-  - `macroquad` and `image` are optional behind the opt-in `reference` feature (`required-features = ["reference"]` on the `spark_glass` binary). Default builds (`ffi` enabled by default) and `--no-default-features` depend only on `glam` and `glow`.
-  - `exclude` omits `tests/`, `docs/`, `c_smoke/`, `platform/`, `scripts/`, `AGENTS.md`, and `CLAUDE.md` from `cargo package` (36 files, 3.9 MiB unpacked / 3.7 MiB compressed).
-  - `src/lib.rs` re-exports `glam`, `glow`, `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8`, and the `glass` vocabulary at the crate root.
+- **Lean Cargo crate structure (`Cargo.toml`, `src/lib.rs`, `src/backend/mod.rs`)**:
+  - `default = ["gl"]` pulls only `glam` and `glow` (no Macroquad, `image`, windowing, or global `#[no_mangle]` C ABI symbols).
+  - `--no-default-features` pulls only `glam` (pure CPU semantic scene model + Goosic `GlassPreset`s).
+  - `ffi` (`--features ffi`) enables `spark_glass::ffi` (`sg_*` C ABI exports); `reference` (`--features reference`) enables `macroquad` + `image` and the `spark_glass` interactive tuner binary.
+  - `exclude` omits `tests/`, `docs/`, `c_smoke/`, `platform/`, `scripts/`, `AGENTS.md`, and `CLAUDE.md` from `cargo package` (37 files, 4.0 MiB unpacked / 3.7 MiB compressed).
+  - `src/lib.rs` re-exports `glam`, `glow` (with `gl`), `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8`, and the `glass` vocabulary including `GlassPreset`, `preset_with_tint`, `toward_tinted`, `CLEAR_FROST_FACTOR`, and `CLEAR_TINT_FACTOR`.
+- **GoosicReborn presets & revamped test windows (`src/glass.rs`, `examples/common/mod.rs`, `examples/`, `src/main.rs`)**:
+  - Added `GlassPreset` (Goosic's 12 production glass archetypes: `Sidebar`, `SidebarOverlay`, `SidePanel`, `PlayerPill`, `PlayerStacked`, `SearchPill`, `SegmentedPill`, `Capsule`, `Circle`, `ClearCapsule`, `ClearCircle`, `Card`), `preset_with_tint`, and `toward_tinted`.
+  - Revamped `examples/sandbox.rs`, `examples/ffi_smoke.rs`, `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs`, and `src/main.rs` around `ShowcaseScene::GoosicShell` and Goosic's 5 production profiles.
+- **Branching model (`docs/BRANCHING.md`, `AGENTS.md`)**:
+  - Adopted GoosicReborn's three-trunk branching model: `main` (release/deployment only), `develop` (production integration trunk), and `experimental` (R&D playground).
 
 **Verified:**
-- `cargo test -p spark_glass --lib` (default, `--no-default-features`, `--all-features`): 18 passed, 0 failed.
+- `cargo test -p spark_glass --lib`: 18 passed (`--no-default-features`); 22 passed (`default`, `--features ffi`, `--all-features`).
 - `cargo build -p spark_glass --all-targets` and `--all-targets --all-features`: clean, 0 warnings.
-- `cargo tree -p spark_glass --edges normal` (default and `--no-default-features`): only `glam v0.27.0` and `glow v0.14.2`.
+- `cargo tree -p spark_glass --edges normal --no-default-features`: only `glam v0.27.0`; default: only `glam v0.27.0` and `glow v0.14.2`.
 - `cargo package -p spark_glass --allow-dirty`: packaged and built standalone cleanly.
-- External Cargo consumer smoke test (`cargo tree` + `cargo check` with default and `--no-default-features`): compiles cleanly with only `glam` and `glow`.
-- `bash scripts/verify_backends.sh`: 5 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte; `c_smoke` passed all checks including `sg_destroy`).
+- External Cargo consumer smoke test (`--no-default-features`, default `gl`, `--features ffi`): compiles cleanly.
+- `bash scripts/verify_backends.sh`: 6 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte on `GoosicShell`; `c_smoke` passed all checks including `sg_destroy`).
 - `bash scripts/visual_regression.sh`: 1 passed (`pill_only_bg1.png` at 0.0363% RMSE), 8 failed (`0.1017%`–`0.3281%` RMSE, diffs in `tests/visual_regression/diffs/`) due to the intentional `layer_outline` ring-burn change; goldens were **not** auto-updated pending human visual confirmation.

@@ -444,6 +444,185 @@ pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics
     )
 }
 
+/// At the clear end of Goosic's Liquid Glass slider, the share of frost radius
+/// kept so foreground text remains legible.
+pub const CLEAR_FROST_FACTOR: f32 = 0.4;
+
+/// At the clear end of Goosic's Liquid Glass slider, the share of tint fill
+/// kept so the backdrop's color shows through.
+pub const CLEAR_TINT_FACTOR: f32 = 0.15;
+
+/// Interpolates from `clear` (at `tint = 0.0`) to `tinted` (at `tint = 1.0`),
+/// clamping `tint` to `0.0..=1.0`.
+pub fn toward_tinted(tint: f32, clear: f32, tinted: f32) -> f32 {
+    clear + (tinted - clear) * tint.clamp(0.0, 1.0)
+}
+
+/// Scales [`preset`] by Goosic's Clear-to-Tinted `tint` slider (`0.0..=1.0`)
+/// and HiDPI `scale` (`>= 1.0`).
+///
+/// Frost radius and bezel depth scale with device pixel density; `frost_radius`
+/// and `tint_opacity` interpolate from [`CLEAR_FROST_FACTOR`] /
+/// [`CLEAR_TINT_FACTOR`] at `0.0` to full Figma values at `1.0`. Refraction,
+/// dispersion, and lighting remain unchanged.
+pub fn preset_with_tint(
+    style: GlassStyle,
+    dark_tint: bool,
+    tint: f32,
+    scale: f32,
+) -> (GlassMaterial, GlassOptics, GlassLighting) {
+    let (mut material, mut optics, lighting) = preset(style, dark_tint);
+    let scale = scale.max(1.0);
+    material.frost_radius *= scale * toward_tinted(tint, CLEAR_FROST_FACTOR, 1.0);
+    material.tint_opacity *= toward_tinted(tint, CLEAR_TINT_FACTOR, 1.0);
+    optics.depth *= scale;
+    (material, optics, lighting)
+}
+
+/// GoosicReborn's 12 production glass surface archetypes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GlassPreset {
+    /// Flush full-height docked sidebar.
+    Sidebar,
+    /// Narrow overlay drawer sidebar over page content.
+    SidebarOverlay,
+    /// Right-hand Lyrics / Up Next side panel.
+    SidePanel,
+    /// Floating bottom playback capsule (full pill).
+    #[default]
+    PlayerPill,
+    /// Narrow two-row floating playback capsule.
+    PlayerStacked,
+    /// Floating transparent Search entry pill.
+    SearchPill,
+    /// Linked segmented category selector pill.
+    SegmentedPill,
+    /// Immersive or floating glass capsule (Full Player / Mini Player chrome, sidebar toggle).
+    Capsule,
+    /// Circular frosted icon button (Like, More, Artist Hero About/Subscribe).
+    Circle,
+    /// Full Player clear glass capsule over artwork: stays light-tinted without drop shadow.
+    ClearCapsule,
+    /// Full Player clear glass circle (Like, More) over artwork.
+    ClearCircle,
+    /// Rounded glass card (Find bar, inline notices, settings card).
+    Card,
+}
+
+impl GlassPreset {
+    pub const ALL: [GlassPreset; 12] = [
+        Self::Sidebar,
+        Self::SidebarOverlay,
+        Self::SidePanel,
+        Self::PlayerPill,
+        Self::PlayerStacked,
+        Self::SearchPill,
+        Self::SegmentedPill,
+        Self::Capsule,
+        Self::Circle,
+        Self::ClearCapsule,
+        Self::ClearCircle,
+        Self::Card,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Sidebar => "Sidebar",
+            Self::SidebarOverlay => "Sidebar Overlay",
+            Self::SidePanel => "Side Panel",
+            Self::PlayerPill => "Player Pill",
+            Self::PlayerStacked => "Player Stacked",
+            Self::SearchPill => "Search Pill",
+            Self::SegmentedPill => "Segmented Pill",
+            Self::Capsule => "Capsule",
+            Self::Circle => "Circle",
+            Self::ClearCapsule => "Clear Capsule",
+            Self::ClearCircle => "Clear Circle",
+            Self::Card => "Card",
+        }
+    }
+
+    pub fn style(self) -> GlassStyle {
+        match self {
+            Self::ClearCapsule | Self::ClearCircle => GlassStyle::Thin,
+            Self::Sidebar | Self::SidebarOverlay | Self::SidePanel => GlassStyle::Navigation,
+            _ => GlassStyle::Regular,
+        }
+    }
+
+    /// Corner radius in device pixels for a surface of `height` device pixels
+    /// at display `scale`.
+    pub fn corner_radius(self, height: f32, scale: f32) -> f32 {
+        let scale = scale.max(1.0);
+        match self {
+            Self::Sidebar | Self::SidebarOverlay | Self::SidePanel => 0.0,
+            Self::PlayerStacked => (26.0 * scale).min(height * 0.5),
+            Self::Card => (14.0 * scale).min(height * 0.5),
+            Self::PlayerPill
+            | Self::SearchPill
+            | Self::SegmentedPill
+            | Self::Capsule
+            | Self::Circle
+            | Self::ClearCapsule
+            | Self::ClearCircle => height * 0.5,
+        }
+    }
+
+    /// Continuous-corner smoothing: only cards and stacked player keep the iOS
+    /// squircle (`0.6`), because on capsules and circles it flattens round ends
+    /// into cut edges.
+    pub fn corner_smoothing(self) -> f32 {
+        match self {
+            Self::PlayerStacked | Self::Card => 0.6,
+            _ => 0.0,
+        }
+    }
+
+    /// Clear full-player controls sit over artwork and keep the light tint even
+    /// when `dark_mode` is true.
+    pub fn uses_dark_tint(self, dark_mode: bool) -> bool {
+        dark_mode && !matches!(self, Self::ClearCapsule | Self::ClearCircle)
+    }
+
+    /// Docked panels and clear full-player controls omit drop shadows.
+    pub fn shadow_strength(self) -> f32 {
+        match self {
+            Self::Sidebar | Self::SidePanel | Self::ClearCapsule | Self::ClearCircle => 0.0,
+            _ => 1.0,
+        }
+    }
+
+    /// Builds a complete [`GlassSurface`] for this preset in device pixels.
+    pub fn build_surface(
+        self,
+        id: u64,
+        center: Vec2,
+        size: Vec2,
+        dark_mode: bool,
+        tint: f32,
+        scale: f32,
+    ) -> GlassSurface {
+        let dark = self.uses_dark_tint(dark_mode);
+        let style = self.style();
+        let (material, optics, mut lighting) = preset_with_tint(style, dark, tint, scale);
+        lighting.shadow_strength = self.shadow_strength();
+        GlassSurface {
+            id,
+            geometry: GlassGeometry::RoundedRect {
+                center,
+                size,
+                radius: self.corner_radius(size.y, scale),
+                smoothing: self.corner_smoothing(),
+            },
+            material,
+            optics,
+            lighting,
+            interaction: GlassInteraction::Idle,
+            style,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -656,5 +835,74 @@ mod tests {
         assert!(scene.merge_partner(&scene.surfaces[0]).is_none());
         let (partner, _) = scene.merge_partner(&scene.surfaces[1]).expect("id 1 is close");
         assert_eq!(partner.id, 1);
+    }
+
+    #[test]
+    fn toward_tinted_clamps_and_interpolates() {
+        assert_eq!(toward_tinted(-0.5, CLEAR_TINT_FACTOR, 1.0), CLEAR_TINT_FACTOR);
+        assert_eq!(toward_tinted(0.0, CLEAR_TINT_FACTOR, 1.0), CLEAR_TINT_FACTOR);
+        assert_eq!(toward_tinted(0.5, 0.0, 1.0), 0.5);
+        assert_eq!(toward_tinted(1.0, CLEAR_TINT_FACTOR, 1.0), 1.0);
+        assert_eq!(toward_tinted(2.0, CLEAR_TINT_FACTOR, 1.0), 1.0);
+    }
+
+    #[test]
+    fn preset_with_tint_scales_frost_depth_and_clear_end() {
+        let (tinted_mat, tinted_opt, tinted_lit) =
+            preset_with_tint(GlassStyle::Regular, false, 1.0, 2.0);
+        let (clear_mat, clear_opt, clear_lit) =
+            preset_with_tint(GlassStyle::Regular, false, 0.0, 2.0);
+
+        assert_eq!(tinted_mat.frost_radius, 32.0);
+        assert_eq!(tinted_mat.tint_opacity, 1.0);
+        assert_eq!(tinted_opt.depth, 60.0);
+
+        assert_eq!(clear_mat.frost_radius, 32.0 * CLEAR_FROST_FACTOR);
+        assert_eq!(clear_mat.tint_opacity, CLEAR_TINT_FACTOR);
+        assert_eq!(clear_opt.depth, tinted_opt.depth);
+        assert_eq!(clear_opt.refraction_strength, tinted_opt.refraction_strength);
+        assert_eq!(clear_opt.dispersion, tinted_opt.dispersion);
+        assert_eq!(clear_lit.intensity, tinted_lit.intensity);
+    }
+
+    #[test]
+    fn clear_presets_stay_light_unshadowed_and_round() {
+        for preset_kind in [GlassPreset::ClearCapsule, GlassPreset::ClearCircle] {
+            let surface = preset_kind.build_surface(
+                1,
+                vec2(100.0, 100.0),
+                vec2(120.0, 44.0),
+                true,
+                1.0,
+                1.0,
+            );
+            assert_eq!(surface.style, GlassStyle::Thin);
+            assert!(!surface.material.dark_tint);
+            assert_eq!(surface.lighting.shadow_strength, 0.0);
+            assert_eq!(surface.geometry.smoothing(), 0.0);
+            assert_eq!(surface.geometry.radius(), 22.0);
+        }
+    }
+
+    #[test]
+    fn goosic_presets_keep_smoothing_and_radii_consistent() {
+        let card = GlassPreset::Card.build_surface(1, Vec2::ZERO, vec2(300.0, 200.0), true, 1.0, 1.0);
+        assert_eq!(card.geometry.smoothing(), 0.6);
+        assert_eq!(card.geometry.radius(), 14.0);
+        assert_eq!(card.lighting.shadow_strength, 1.0);
+
+        let stacked = GlassPreset::PlayerStacked.build_surface(2, Vec2::ZERO, vec2(300.0, 100.0), true, 1.0, 1.0);
+        assert_eq!(stacked.geometry.smoothing(), 0.6);
+        assert_eq!(stacked.geometry.radius(), 26.0);
+
+        let pill = GlassPreset::PlayerPill.build_surface(3, Vec2::ZERO, vec2(400.0, 68.0), true, 1.0, 1.0);
+        assert_eq!(pill.geometry.smoothing(), 0.0);
+        assert_eq!(pill.geometry.radius(), 34.0);
+
+        let sidebar = GlassPreset::Sidebar.build_surface(4, Vec2::ZERO, vec2(240.0, 800.0), true, 1.0, 1.0);
+        assert_eq!(sidebar.geometry.radius(), 0.0);
+        assert_eq!(sidebar.geometry.smoothing(), 0.0);
+        assert_eq!(sidebar.lighting.shadow_strength, 0.0);
+        assert_eq!(sidebar.style, GlassStyle::Navigation);
     }
 }

@@ -31,17 +31,47 @@ path = "src/main.rs"
 required-features = ["reference"]
 
 [[example]]
+name = "sandbox"
+required-features = ["gl"]
+
+[[example]]
 name = "ffi_smoke"
 required-features = ["ffi"]
 
+[[example]]
+name = "gtk_glarea"
+required-features = ["gl"]
+
+[[example]]
+name = "gtk_glarea_overlay"
+required-features = ["gl"]
+
+[[example]]
+name = "visual_regression"
+required-features = ["gl"]
+
+[[example]]
+name = "parameter_sweep"
+required-features = ["gl"]
+
 [features]
-default = ["ffi"]
-ffi = []
+# Default Cargo consumers get the semantic scene model, Goosic presets, and
+# the windowless OpenGL/GLES renderer (`glam` + `glow` only — no Macroquad,
+# no image decoders, and no global #[no_mangle] C ABI symbols).
+default = ["gl"]
+# Windowless OpenGL / OpenGL ES renderer (`spark_glass::backend::gl`).
+# Disable with `default-features = false` for the pure CPU scene model + presets (`glam` only).
+gl = ["dep:glow"]
+# C-compatible ABI (`spark_glass::ffi`, `include/spark_glass.h`, `sg_*` exports)
+# for non-Rust hosts (C/C++, WinUI 3 / ANGLE, etc.).
+ffi = ["gl"]
+# Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`) and
+# interactive reference app (`cargo run --features reference`).
 reference = ["dep:macroquad", "dep:image"]
 
 [dependencies]
 glam = "0.27"
-glow = "0.14"
+glow = { version = "0.14", optional = true }
 macroquad = { version = "0.4.16", optional = true }
 image = { version = "0.24", optional = true }
 
