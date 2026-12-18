@@ -1,7 +1,7 @@
 //! Renderer boundary. `MacroquadGlassRenderer` is the current reference
 //! implementation; WinUI and GTK adapters can consume the exact same types in
 //! `glass` without leaking platform effects into application code.
-#![allow(dead_code)] // Native adapter contracts are intentionally not linked by this PoC.
+#![allow(dead_code)] // Native adapter contracts are intentionally not linked by the Macroquad visual reference renderer.
 
 use crate::glass::{GlassQuality, GlassScene, GlassSurface, interaction_energy};
 use macroquad::prelude::*;

@@ -16,7 +16,7 @@ seam isn't perfectly invisible (only the topmost surface of a pair
 actually merges; the bottom one's own edge highlights can still faintly
 show through near the boundary). Phase 6 (Windows) is paused, not done.
 Phase 8.5/8.8's knobs work but ship at `0` on every preset. Phase 9.2/9.4
-and Phase 7 haven't been started at all.
+haven't been started at all; Phase 7 (GoosicReborn Linux integration) is active in production.
 
 **Latest sync (GoosicReborn `platform/linux` -> SparkGlass crate):** The
 production fixes from GoosicReborn (`layer_outline` non-stacking ring burn,
@@ -58,9 +58,9 @@ it existed it proved the C ABI and Rust build sound on real Windows but
 never got the ANGLE-linked smoke test past a `STATUS_DLL_NOT_FOUND`
 crash, and the WinUI 3 + `SwapChainPanel` product integration remains an
 unverified scaffold in `platform/windows/` — see that directory's own
-README for exactly what's uncertain. Phase 7 (GoosicReborn integration)
-hasn't started at all; it's blocked on having
-access to that codebase.
+README for exactly what's uncertain. Phase 7 (GoosicReborn Linux integration) is
+active in production — GoosicReborn's Linux GL fixes and 12 `GlassPreset`s
+are upstreamed into `v0.1.0`.
 
 `src/main.rs` (`cargo run`) also went through a full UI rework this
 session, prompted directly by the team actually using it: unified demo
@@ -80,15 +80,15 @@ comparisons, not just an overall diff number).
 
 ## Things that will trip you up if you don't know them
 
-### 1. This directory is nested in someone else's Cargo workspace
+### 1. This directory is nested in an outer Cargo workspace
 
-`liquid_glass_poc/` sits inside `~/Dev/PersonalProyects/RustProjects/Learning/`,
+This crate directory sits inside `~/Dev/PersonalProyects/RustProjects/Learning/`,
 which has its own workspace `Cargo.toml` (`members = [...]` including several
 unrelated learning-exercise crates). That means:
 
-- `cargo build`/`check` run from inside `liquid_glass_poc/` still resolve
+- `cargo build`/`check` run from inside this crate directory still resolve
   against the **workspace root's** `Cargo.lock` and build into the
-  **workspace root's** `target/`, not a local one. `liquid_glass_poc/Cargo.lock`
+  **workspace root's** `target/`, not a local one. The local `Cargo.lock`
   in git is essentially inert — it never actually changes when you add
   dependencies, because cargo isn't using it.
 - Don't run `cargo build --workspace` unless you actually want to compile
@@ -97,7 +97,7 @@ unrelated learning-exercise crates). That means:
   `--workspace`.
 - Binaries end up at
   `~/Dev/PersonalProyects/RustProjects/Learning/target/debug/...`, not
-  `liquid_glass_poc/target/debug/...`.
+  inside a local `target/debug/...`.
 
 ### 2. The GitHub repo was renamed mid-session
 
@@ -310,12 +310,9 @@ not improvising an answer solo.
    still faintly show through near the boundary. 9.2 (Shared Sampling
    Regions) and 9.4 (Morphing) are real, substantial architecture work,
    not started at all.
-9. **Phase 7 — GoosicReborn integration.** Not started, not attempted,
-   blocked on having access to that codebase at all. This is likely the
-   single highest-value next step once it's unblocked, since it's the
-   actual point of the whole project — everything else has been building
-   toward a library that's ready to be integrated, not the integration
-   itself.
+9. **Phase 7 — GoosicReborn integration.** Active in production on Linux:
+   GoosicReborn's GTK 4 shell consumes SparkGlass, and its GL fixes and 12
+   `GlassPreset`s are upstreamed into `v0.1.0`.
 10. **Phase 10 (performance)** — not started. The roadmap says wait until
     material behavior is settled enough to measure meaningfully, which,
     with Phase 8 done, is arguably now.

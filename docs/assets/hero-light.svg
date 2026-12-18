@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="SparkGlass — GPU Liquid Glass Material Engine">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAF2FC"/>
+      <stop offset="50%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+
+    <radialGradient id="orb-cyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-indigo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#FBBF24" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="glass-fill" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#F8FAFC" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.46"/>
+    </linearGradient>
+
+    <linearGradient id="glass-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#7DD3FC" stop-opacity="0.65"/>
+      <stop offset="70%" stop-color="#94A3B8" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <linearGradient id="emblem-prism" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="52%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+
+    <linearGradient id="emblem-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <filter id="orb-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="32"/>
+    </filter>
+
+    <clipPath id="canvas-clip">
+      <rect x="0" y="0" width="1200" height="320" rx="20"/>
+    </clipPath>
+    <clipPath id="glass-clip">
+      <rect x="96" y="34" width="1008" height="252" rx="40"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#canvas-clip)">
+    <!-- Base canvas -->
+    <rect x="0" y="0" width="1200" height="320" fill="url(#bg-grad)"/>
+
+    <!-- Ambient optical backdrop orbs -->
+    <g filter="url(#orb-blur)">
+      <circle cx="235" cy="110" r="185" fill="url(#orb-cyan)"/>
+      <circle cx="615" cy="245" r="190" fill="url(#orb-indigo)"/>
+      <circle cx="975" cy="115" r="175" fill="url(#orb-amber)"/>
+    </g>
+
+    <!-- Soft drop shadow under glass panel -->
+    <rect x="96" y="42" width="1008" height="252" rx="40" fill="#0F172A" fill-opacity="0.08"/>
+
+    <!-- Subtle refracted caustics inside glass -->
+    <g clip-path="url(#glass-clip)" opacity="0.22">
+      <ellipse cx="320" cy="40" rx="260" ry="70" fill="#38BDF8"/>
+      <ellipse cx="890" cy="285" rx="250" ry="65" fill="#FBBF24"/>
+    </g>
+
+    <!-- Main Liquid Glass panel -->
+    <rect x="96" y="34" width="1008" height="252" rx="40" fill="url(#glass-fill)" stroke="url(#glass-rim)" stroke-width="1.8"/>
+    <rect x="98" y="36" width="1004" height="248" rx="38" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1"/>
+
+    <!-- Top specular highlight strip -->
+    <path d="M 156 35.5 L 1044 35.5" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Centered SparkGlass Emblem (cx=600, cy=88) -->
+    <g transform="translate(568, 56)">
+      <rect x="0" y="0" width="64" height="64" rx="18" fill="url(#emblem-fill)" stroke="url(#emblem-prism)" stroke-width="2"/>
+      <path d="M 14 18 C 14 11, 20 8, 32 8 C 44 8, 50 11, 50 18" fill="none" stroke="#FFFFFF" stroke-opacity="0.90" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- 4-point optical spark -->
+      <path d="M 32 16 L 35.5 28.5 L 48 32 L 35.5 35.5 L 32 48 L 28.5 35.5 L 16 32 L 28.5 28.5 Z" fill="url(#emblem-prism)"/>
+      <circle cx="32" cy="32" r="3" fill="#FFFFFF" fill-opacity="0.95"/>
+    </g>
+
+    <!-- Wordmark & Tagline -->
+    <text x="600" y="176" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.2" fill="#0F172A">SparkGlass</text>
+    <text x="600" y="210" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="4" fill="#475569">PRODUCTION LIQUID GLASS MATERIAL ENGINE</text>
+
+    <!-- Tech metadata pill bar -->
+    <rect x="295" y="230" width="610" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.72" stroke="#94A3B8" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="600" y="249" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#0369A1">RUST 2024  ·  OPENGL / GLES  ·  C ABI v0  ·  POWERING GOOSICREBORN</text>
+  </g>
+
+  <!-- Subtle outer frame border -->
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="20" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+</svg>

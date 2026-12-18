@@ -39,7 +39,7 @@ When references disagree, use this priority order:
 3. Reproducible Apple screenshots / recordings / device observations
 4. Reverse-engineered Apple compositor/layer behavior
 5. Figma Liquid Glass reference components
-6. Existing SparkGlass PoC behavior
+6. Existing SparkGlass visual reference behavior
 ```
 
 ## Important
@@ -55,7 +55,7 @@ Opacity = 25
 
 must **not** be copied directly into SparkGlass uniforms unless their semantics and units are proven equivalent.
 
-The existing SparkGlass PoC remains valuable because it preserves working visual behavior, but it is not the final authority if real Apple behavior contradicts it.
+The existing SparkGlass visual reference remains valuable because it preserves working visual behavior, but it is not the final authority if real Apple behavior contradicts it.
 
 ---
 
@@ -221,11 +221,11 @@ The project is now entering the most important visual phase:
 
 ## Goal
 
-Ensure the current PoC can never be accidentally lost while the new architecture evolves.
+Ensure the visual reference can never be accidentally lost while the new architecture evolves.
 
 ## Required work
 
-- preserve the Macroquad PoC
+- preserve the Macroquad visual reference
 - tag a known-good visual reference commit
 - preserve all current shaders
 - preserve representative screenshots / recordings
@@ -234,7 +234,7 @@ Ensure the current PoC can never be accidentally lost while the new architecture
 Suggested tag:
 
 ```text
-v0.1-poc-reference
+v0.1-visual-reference
 ```
 
 ## Acceptance criteria
@@ -397,7 +397,7 @@ Use newer features only where optional and beneficial.
 
 ## Acceptance criteria
 
-- shaders match or exceed PoC visuals
+- shaders match or exceed visual reference
 - no normal CPU readback
 - internal resources persist across frames
 - resize behavior is correct
@@ -1306,7 +1306,7 @@ These are distractions unless a real requirement appears.
 
 - simplify SparkGlass into blur + opacity
 - claim Figma parameter numbers map directly to shader uniforms without proof
-- remove the PoC before parity exists
+- remove the visual reference before parity exists
 - use CPU screenshots in the normal render path
 - introduce JSON into the per-frame hot path
 - expose Rust implementation details over the C ABI

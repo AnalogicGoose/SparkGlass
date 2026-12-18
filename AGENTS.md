@@ -7,8 +7,8 @@ read this first.
 ## What this project is
 
 SparkGlass is a Rust GPU material engine reproducing Apple's Liquid Glass
-visual effect, meant to eventually back the GoosicReborn app on both Linux
-and Windows. See `README.md` for the short version.
+visual effect, actively powering GoosicReborn on Linux and built for native
+desktop apps. See `README.md` for the short version.
 
 ## Branching — check what branch you are on first
 

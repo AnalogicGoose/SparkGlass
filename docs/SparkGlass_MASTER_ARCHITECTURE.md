@@ -5,7 +5,7 @@
 > **Language:** Rust  
 > **Primary platforms:** Windows + Linux  
 > **Primary consumer target:** GoosicReborn  
-> **Current implementation status:** Early production engine (`glow` renderer, C ABI, and Linux/GTK4 integration implemented and verified — see `docs/SparkGlass_IMPLEMENTATION_STATUS.md`). The Macroquad implementation described below is preserved as an internal visual reference, not the project itself.  
+> **Current implementation status:** Production engine (`glow` renderer, C ABI, and Linux/GTK4 integration implemented and verified — see `docs/SparkGlass_IMPLEMENTATION_STATUS.md`). The Macroquad implementation described below is preserved as an internal visual reference, not the project itself.  
 > **Most important project requirement:** **VISUAL FIDELITY TO APPLE'S LIQUID GLASS**
 
 ---
@@ -37,7 +37,7 @@ The priority order is:
 This does **not** mean performance is unimportant. Liquid Glass must still render interactively and efficiently. It means that an optimization which noticeably breaks the material is not considered a success.
 
 > [!IMPORTANT]
-> If a future AI proposes a simpler architecture that loses the optical behavior of the current PoC, **reject that architecture unless visual parity can be preserved**.
+> If a future AI proposes a simpler architecture that loses the optical behavior of the visual reference, **reject that architecture unless visual parity can be preserved**.
 
 > [!IMPORTANT]
 > Do not replace the existing shader behavior merely because a different implementation is more idiomatic, cleaner, or easier to maintain. Preserve the current visual reference until the replacement has been proven visually equivalent or better.
@@ -54,7 +54,7 @@ It exists so that a future contributor does not accidentally:
 - couple the core to GTK, WinUI, ANGLE, `winit`, or `glutin`;
 - replace the visual renderer with a simpler but visibly inferior approximation;
 - expose raw Rust types across the ABI;
-- treat the current Macroquad PoC architecture as production architecture;
+- treat the Macroquad visual reference architecture as production architecture;
 - add CPU readback to the normal rendering path;
 - design the entire API around raw OpenGL object names;
 - prematurely rewrite everything around Vulkan;
@@ -87,7 +87,7 @@ Linux:   libsparkglass.so
 
 with a stable **C-compatible ABI** exposed using Rust `extern "C"` functions.
 
-The first major application intended to consume SparkGlass is:
+The first major application powered by SparkGlass is:
 
 **GoosicReborn**  
 https://github.com/AnalogicGoose/GoosicReborn/tree/development
@@ -96,9 +96,9 @@ However, SparkGlass must remain independently usable by other native desktop app
 
 ---
 
-# 3. CURRENT PoC
+# 3. VISUAL REFERENCE RENDERER
 
-The current proof of concept uses:
+The Macroquad visual reference renderer uses:
 
 - Rust
 - `macroquad`
@@ -110,7 +110,7 @@ The current proof of concept uses:
 - ping-pong framebuffers
 - SDF-style geometry / masking behavior
 
-The PoC accurately reproduces the desired Apple/Figma Liquid Glass appearance and is therefore an **important visual reference**.
+The Macroquad visual reference accurately reproduces the desired Apple/Figma Liquid Glass appearance and is therefore an **important visual reference**.
 
 ## FROZEN
 
@@ -131,7 +131,7 @@ The production design must separate those responsibilities.
 
 ## DO NOT
 
-Do not delete the PoC immediately during migration.
+Do not delete the visual reference immediately during migration.
 
 Keep it available as a visual baseline until the new renderer reproduces its output.
 
@@ -1452,13 +1452,13 @@ per-element
 per-frame
 ```
 
-Do not freeze this until the current PoC shader parameters are mapped to perceptual/material meaning.
+Do not freeze this until the visual reference shader parameters are mapped to perceptual/material meaning.
 
 ---
 
 # 35. RENDER PIPELINE
 
-The current PoC uses strict multi-pass accumulation with ping-pong framebuffers.
+The visual reference uses strict multi-pass accumulation with ping-pong framebuffers.
 
 Conceptually:
 
@@ -1998,7 +1998,7 @@ This is a strong practical reason to deliver GL/GLES first.
 ## Tier 1 — absolutely important
 
 1. Preserve visual fidelity.
-2. Preserve the existing PoC as a visual reference.
+2. Preserve the existing Macroquad renderer as a visual reference.
 3. Remove Macroquad from the production rendering dependency.
 4. Host owns graphics context/window/UI.
 5. Core renderer operates in host-current GL/GLES context.
@@ -2008,7 +2008,7 @@ This is a strong practical reason to deliver GL/GLES first.
 9. Define context-loss lifecycle.
 10. Define a stable C ABI boundary.
 11. Keep GL implementation types out of the semantic model.
-12. Validate the new GL renderer against the PoC visually.
+12. Validate the new GL renderer against the visual reference.
 
 ---
 
@@ -2055,7 +2055,7 @@ Those can be revisited only when a real requirement appears.
 
 ## Phase 0 — preserve reference
 
-- keep Macroquad PoC runnable;
+- keep the Macroquad visual reference runnable;
 - capture reference scenes;
 - record shader parameters;
 - document expected appearance.
@@ -2279,7 +2279,7 @@ Exact premultiplied behavior on WinUI and GTK?
 | Area | Status | Direction |
 |---|---:|---|
 | Visual fidelity | **FROZEN** | Highest priority |
-| Macroquad | **FROZEN** | PoC/reference only |
+| Macroquad | **FROZEN** | Visual reference only |
 | Window ownership | **FROZEN** | Host |
 | UI ownership | **FROZEN** | Host |
 | Graphics-context ownership | **FROZEN** | Host |
@@ -2414,7 +2414,7 @@ When proposing a decision, explain:
 - Assume raw GL texture IDs are portable across backends.
 - Assume Vulkan automatically improves visual quality or performance.
 - Treat reverse-engineered Apple private class names as stable API.
-- Delete the PoC before a visual comparison path exists.
+- Delete the visual reference before a visual comparison path exists.
 
 ---
 
@@ -2607,7 +2607,7 @@ Is it fast enough?
 Is the public API clean?
 ```
 
-The current shader PoC is evidence of the target appearance.
+The reference shader is evidence of the target appearance.
 
 The architecture exists to preserve that appearance while making it native, embeddable, maintainable, and cross-platform.
 
