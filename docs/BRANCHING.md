@@ -36,11 +36,22 @@ and rewriting their history breaks every other clone.
 
 ## Deployment & hotfixes
 
-Deploy to `main` through a release PR from `develop` once the verification gates below pass,
-and tag the release (`vX.Y.Z`).
+Deploy to `main` through a pull request from `develop` once the verification gates below pass.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) automatically tags the merge
+(`v<version>`), verifies the release tree across Linux/macOS/Windows, builds the Linux C ABI
+archive and `.crate` package, and opens a draft GitHub Release — see [RELEASING.md](RELEASING.md).
 
 An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge the fix into
 `main`, then merge `main` back into `develop` and `experimental` so the fix is not lost.
+
+## CI & automated pruning
+
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests and pushes to
+  `main`, `develop`, and `experimental` (`rust-matrix` on Linux/macOS/Windows, `linux-c-abi`
+  with `c_smoke` + `test-features`, and `package`).
+- [`.github/workflows/prune-branches.yml`](../.github/workflows/prune-branches.yml) runs weekly
+  to prune merged work branches older than 7 days while protecting `main`, `develop`,
+  `experimental`, and open PR branches.
 
 ## Verification gates
 
