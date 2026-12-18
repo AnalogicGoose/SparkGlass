@@ -2,7 +2,7 @@
 //! `ShowcaseScene::GoosicShell` rendered by SparkGlass inside `GtkGLArea`,
 //! styled with GoosicReborn's monochrome glass design language.
 //!
-//! Run with: `cargo run --example gtk_glarea_overlay`
+//! Run with: `cargo run --example gtk_glarea_overlay --features test-features`
 
 mod common;
 

@@ -7,7 +7,7 @@
 //! so `SPARK_GLASS_SANDBOX_CAPTURE` matches `sandbox` and `gtk_glarea`
 //! byte-for-byte. Interactive keys: `D` Dark/Light, `C` Clear/Tinted, `B` Bg.
 //!
-//! Run with: `cargo run --example ffi_smoke --features ffi`
+//! Run with: `cargo run --example ffi_smoke --features test-features`
 
 use std::ffi::CString;
 use std::num::NonZeroU32;

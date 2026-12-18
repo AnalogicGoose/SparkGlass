@@ -7,7 +7,7 @@
 //! interactively, overlays borderless Goosic-styled GTK4 controls directly
 //! inside each SparkGlass surface.
 //!
-//! Run with: `cargo run --example gtk_glarea`
+//! Run with: `cargo run --example gtk_glarea --features test-features`
 
 mod common;
 

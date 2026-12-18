@@ -27,8 +27,8 @@ bad() { printf '  FAIL: %s\n' "$1"; fail=$((fail + 1)); }
 note "Building feature matrix"
 cargo build -p spark_glass --lib --no-default-features
 cargo build -p spark_glass --lib
-cargo build -p spark_glass --lib --examples --features ffi
-cargo build -p spark_glass --bin spark_glass --features reference
+cargo build -p spark_glass --lib --features ffi
+cargo build -p spark_glass --all-targets --features test-features
 
 note "Dependency hygiene"
 if cargo tree -p spark_glass --edges normal --no-default-features | grep -qE '^(├──|└──) (glow|macroquad|image|gtk4|winit|glutin) '; then
@@ -44,9 +44,9 @@ else
 fi
 
 note "Capturing each backend's output (GoosicShell, frame 5)"
-SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass --features reference >/dev/null 2>&1 || true
-SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/sandbox.png" timeout 15 cargo run -p spark_glass --example sandbox >/dev/null 2>&1 || true
-SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/ffi_smoke.png" timeout 15 cargo run -p spark_glass --example ffi_smoke --features ffi >/dev/null 2>&1 || true
+SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass --features test-features >/dev/null 2>&1 || true
+SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/sandbox.png" timeout 15 cargo run -p spark_glass --example sandbox --features test-features >/dev/null 2>&1 || true
+SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/ffi_smoke.png" timeout 15 cargo run -p spark_glass --example ffi_smoke --features test-features >/dev/null 2>&1 || true
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
     SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/gtk_glarea.png" timeout 15 "$target_dir/debug/examples/gtk_glarea" >/dev/null 2>&1 || true
 fi
@@ -93,6 +93,7 @@ note "Unit tests"
 if cargo test -p spark_glass --lib --no-default-features -q >"$work_dir/unit_tests.log" 2>&1 \
     && cargo test -p spark_glass --lib -q >>"$work_dir/unit_tests.log" 2>&1 \
     && cargo test -p spark_glass --lib --features ffi -q >>"$work_dir/unit_tests.log" 2>&1 \
+    && cargo test -p spark_glass --lib --features test-features -q >>"$work_dir/unit_tests.log" 2>&1 \
     && cargo test -p spark_glass --lib --all-features -q >>"$work_dir/unit_tests.log" 2>&1; then
     ok "cargo test --lib (all feature combinations)"
 else

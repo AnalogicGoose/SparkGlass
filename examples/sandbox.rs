@@ -11,7 +11,7 @@
 //! - `R`: toggle reduced transparency
 //! - Mouse hover / drag: highlight and reposition glass surfaces
 //!
-//! Run with: `cargo run --example sandbox`
+//! Run with: `cargo run --example sandbox --features test-features`
 
 mod common;
 

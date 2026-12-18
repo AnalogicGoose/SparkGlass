@@ -8,6 +8,10 @@
 //!   ([`ffi`], `sg_*` symbols).
 //! - **`reference`** *(disabled by default)* — Macroquad Phase 0 visual-reference
 //!   renderer ([`renderer`]) and interactive `spark_glass` binary.
+//! - **`test-features`** *(disabled by default)* — enables `gl`, `ffi`, and
+//!   `reference` together to unlock all interactive test windows and visual
+//!   calibration examples (`sandbox`, `ffi_smoke`, `gtk_glarea`,
+//!   `gtk_glarea_overlay`, `visual_regression`, `parameter_sweep`).
 //! - **`default-features = false`** — pure CPU semantic scene model and Goosic
 //!   presets ([`glass`], `glam` only).
 //!

@@ -13,7 +13,7 @@
 //! question (see docs/references/figma-liquid-glass/README.md and the
 //! roadmap's Phase 8.2 calibration method).
 //!
-//! Run with: `cargo run --example visual_regression`
+//! Run with: `cargo run --example visual_regression --features test-features`
 
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::path::Path;

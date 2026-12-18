@@ -28,36 +28,35 @@ crate-type = ["rlib", "cdylib"]
 [[bin]]
 name = "spark_glass"
 path = "src/main.rs"
-required-features = ["reference"]
+required-features = ["test-features"]
 
 [[example]]
 name = "sandbox"
-required-features = ["gl"]
+required-features = ["test-features"]
 
 [[example]]
 name = "ffi_smoke"
-required-features = ["ffi"]
+required-features = ["test-features"]
 
 [[example]]
 name = "gtk_glarea"
-required-features = ["gl"]
+required-features = ["test-features"]
 
 [[example]]
 name = "gtk_glarea_overlay"
-required-features = ["gl"]
+required-features = ["test-features"]
 
 [[example]]
 name = "visual_regression"
-required-features = ["gl"]
+required-features = ["test-features"]
 
 [[example]]
 name = "parameter_sweep"
-required-features = ["gl"]
+required-features = ["test-features"]
 
 [features]
-# Default Cargo consumers get the semantic scene model, Goosic presets, and
-# the windowless OpenGL/GLES renderer (`glam` + `glow` only — no Macroquad,
-# no image decoders, and no global #[no_mangle] C ABI symbols).
+# Default Cargo consumers get only the production library: semantic scene
+# model, Goosic presets, and windowless OpenGL/GLES renderer (`glam` + `glow`).
 default = ["gl"]
 # Windowless OpenGL / OpenGL ES renderer (`spark_glass::backend::gl`).
 # Disable with `default-features = false` for the pure CPU scene model + presets (`glam` only).
@@ -65,9 +64,12 @@ gl = ["dep:glow"]
 # C-compatible ABI (`spark_glass::ffi`, `include/spark_glass.h`, `sg_*` exports)
 # for non-Rust hosts (C/C++, WinUI 3 / ANGLE, etc.).
 ffi = ["gl"]
-# Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`) and
-# interactive reference app (`cargo run --features reference`).
+# Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`).
 reference = ["dep:macroquad", "dep:image"]
+# Opt-in developer test windows and calibration tools (`gtk_glarea`,
+# `gtk_glarea_overlay`, `sandbox`, `ffi_smoke`, `spark_glass` Macroquad tuner,
+# `visual_regression`, and `parameter_sweep`). Never enabled by default.
+test-features = ["gl", "ffi", "reference"]
 
 [dependencies]
 glam = "0.27"

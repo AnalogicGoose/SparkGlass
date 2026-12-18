@@ -23,7 +23,8 @@ production fixes from GoosicReborn (`layer_outline` non-stacking ring burn,
 GLSL 1.50 desktop GL core translation, `GlGlassRenderer::destroy` + `sg_destroy`,
 and `GlGlassRenderer::try_new` / `GlTarget::try_new`) and Goosic's 12
 `GlassPreset`s are now upstreamed. `spark_glass` uses `default = ["gl"]`
-(`glam` + `glow` only), with `ffi` and `reference` opt-in and
+(`glam` + `glow` only), with `ffi`, `reference`, and `test-features` opt-in
+(all test windows/examples require `--features test-features`) and
 `--no-default-features` pulling only `glam`. All test windows (`sandbox`,
 `ffi_smoke`, `gtk_glarea`, `gtk_glarea_overlay`, `src/main.rs`) now showcase
 Goosic presets (`ShowcaseScene::GoosicShell`) and Goosic's monochrome glass UI

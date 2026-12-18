@@ -898,7 +898,7 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
 - **Lean Cargo crate structure (`Cargo.toml`, `src/lib.rs`, `src/backend/mod.rs`)**:
   - `default = ["gl"]` pulls only `glam` and `glow` (no Macroquad, `image`, windowing, or global `#[no_mangle]` C ABI symbols).
   - `--no-default-features` pulls only `glam` (pure CPU semantic scene model + Goosic `GlassPreset`s).
-  - `ffi` (`--features ffi`) enables `spark_glass::ffi` (`sg_*` C ABI exports); `reference` (`--features reference`) enables `macroquad` + `image` and the `spark_glass` interactive tuner binary.
+  - `ffi` (`--features ffi`) enables `spark_glass::ffi` (`sg_*` C ABI exports); `reference` (`--features reference`) enables `macroquad` + `image`; `test-features` (`--features test-features`, enabling `gl` + `ffi` + `reference`) unlocks all interactive test windows and calibration examples (`gtk_glarea`, `gtk_glarea_overlay`, `sandbox`, `ffi_smoke`, `spark_glass`, `visual_regression`, `parameter_sweep`).
   - `exclude` omits `tests/`, `docs/`, `c_smoke/`, `platform/`, `scripts/`, `AGENTS.md`, and `CLAUDE.md` from `cargo package` (37 files, 4.0 MiB unpacked / 3.7 MiB compressed).
   - `src/lib.rs` re-exports `glam`, `glow` (with `gl`), `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8`, and the `glass` vocabulary including `GlassPreset`, `preset_with_tint`, `toward_tinted`, `CLEAR_FROST_FACTOR`, and `CLEAR_TINT_FACTOR`.
 - **GoosicReborn presets & Goosic-styled test windows (`src/glass.rs`, `examples/common/mod.rs`, `examples/common/goosic_gtk.css`, `examples/`, `src/main.rs`)**:

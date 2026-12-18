@@ -95,16 +95,16 @@ This crate lives nested inside an unrelated outer Cargo workspace
 possibly resolve against the wrong lockfile.
 
 ```sh
-cargo build -p spark_glass --all-targets                 # default (gl) + all GL examples
-cargo build -p spark_glass --all-targets --all-features  # everything, including ffi_smoke & Macroquad reference app
-cargo test -p spark_glass --lib --no-default-features    # pure CPU scene model + presets (glam only)
-cargo test -p spark_glass --lib                          # unit tests (default gl)
-cargo test -p spark_glass --lib --features ffi           # unit tests + C ABI
-bash scripts/verify_backends.sh                          # cross-backend byte-identity (sandbox / ffi / gtk / c_smoke)
-bash scripts/visual_regression.sh                        # compare against committed goldens
-bash scripts/visual_regression.sh --update               # only after a human confirms a visual change is correct
-cargo run --example parameter_sweep                      # calibration candidates, never auto-picked
-cargo run --features reference                           # interactive reference app + config mode
+cargo build -p spark_glass --all-targets                           # production library only (test windows gated)
+cargo build -p spark_glass --all-targets --features test-features  # library + all test windows, examples, and reference app
+cargo test -p spark_glass --lib --no-default-features              # pure CPU scene model + presets (glam only)
+cargo test -p spark_glass --lib                                    # unit tests (default gl)
+cargo test -p spark_glass --lib --features ffi                     # unit tests + C ABI
+bash scripts/verify_backends.sh                                    # cross-backend byte-identity (sandbox / ffi / gtk / c_smoke)
+bash scripts/visual_regression.sh                                  # compare against committed goldens
+bash scripts/visual_regression.sh --update                         # only after a human confirms a visual change is correct
+cargo run --example parameter_sweep --features test-features       # calibration candidates, never auto-picked
+cargo run --features test-features                                 # interactive reference app + config mode
 ```
 
 ## The C ABI (`src/ffi/`, `include/spark_glass.h`)
