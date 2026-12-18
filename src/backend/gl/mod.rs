@@ -7,5 +7,5 @@ mod shader;
 mod target;
 mod texture;
 
-pub use renderer::GlGlassRenderer;
+pub use renderer::{GlGlassRenderer, SHADOW_MARGIN};
 pub use texture::upload_rgba8;

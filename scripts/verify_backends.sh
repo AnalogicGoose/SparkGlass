@@ -1,17 +1,10 @@
 #!/usr/bin/env bash
-# Automates what this project's verification has been doing by hand:
-# render the same "Clear" profile scene through every host integration and
-# confirm the output is byte-identical, plus run the pure-C ABI smoke test.
-#
-# This does NOT replace an external-screenshot check of render()/present()
-# changes (see docs/SparkGlass_HANDOFF.md — a same-process capture cannot
-# prove a frame reached a *different* framebuffer, e.g. the host's own). Run
-# this for routine regressions; take a real screenshot when touching the
-# framebuffer-binding logic itself.
-#
-# Requires a working GL/GLES-capable display for the winit/glutin and GTK4
-# examples (DISPLAY or WAYLAND_DISPLAY set) — this is not yet runnable in a
-# headless CI environment without a virtual display (e.g. Xvfb).
+# Automates cross-backend verification:
+# - checks the feature matrix (`--no-default-features`, default `gl`, `--features ffi`, `--features reference`)
+# - verifies dependency hygiene (`--no-default-features` -> glam only; default -> glam + glow only)
+# - renders the GoosicShell scene through sandbox, ffi_smoke, and gtk_glarea and confirms byte-identity
+# - builds and runs the pure-C ABI smoke test (`c_smoke/main.c`)
+# - runs all unit tests across the feature matrix
 #
 # Usage: scripts/verify_backends.sh
 
@@ -31,13 +24,29 @@ note() { printf '\n== %s ==\n' "$1"; }
 ok() { printf '  OK: %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf '  FAIL: %s\n' "$1"; fail=$((fail + 1)); }
 
-note "Building"
-cargo build -p spark_glass --bins --examples --lib
+note "Building feature matrix"
+cargo build -p spark_glass --lib --no-default-features
+cargo build -p spark_glass --lib
+cargo build -p spark_glass --lib --features ffi
+cargo build -p spark_glass --all-targets --features test-features
 
-note "Capturing each backend's output (headless glReadPixels, frame 5)"
-SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass >/dev/null 2>&1 || true
-SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/sandbox.png" timeout 15 cargo run -p spark_glass --example sandbox >/dev/null 2>&1 || true
-SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/ffi_smoke.png" timeout 15 cargo run -p spark_glass --example ffi_smoke >/dev/null 2>&1 || true
+note "Dependency hygiene"
+if cargo tree -p spark_glass --edges normal --no-default-features | grep -qE '^(├──|└──) (glow|macroquad|image|gtk4|winit|glutin) '; then
+    bad "--no-default-features pulls unwanted crates"
+else
+    ok "--no-default-features depends only on glam"
+fi
+
+if cargo tree -p spark_glass --edges normal | grep -qE '^(├──|└──) (macroquad|image|gtk4|winit|glutin) '; then
+    bad "default spark_glass dependency tree pulls unwanted crates"
+else
+    ok "default spark_glass depends only on glam + glow"
+fi
+
+note "Capturing each backend's output (GoosicShell, frame 5)"
+SPARK_GLASS_CAPTURE="$work_dir/reference_macroquad.png" timeout 15 cargo run -p spark_glass --bin spark_glass --features test-features >/dev/null 2>&1 || true
+SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/sandbox.png" timeout 15 cargo run -p spark_glass --example sandbox --features test-features >/dev/null 2>&1 || true
+SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/ffi_smoke.png" timeout 15 cargo run -p spark_glass --example ffi_smoke --features test-features >/dev/null 2>&1 || true
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
     SPARK_GLASS_SANDBOX_CAPTURE="$work_dir/gtk_glarea.png" timeout 15 "$target_dir/debug/examples/gtk_glarea" >/dev/null 2>&1 || true
 fi
@@ -81,8 +90,12 @@ else
 fi
 
 note "Unit tests"
-if cargo test -p spark_glass --lib -q >"$work_dir/unit_tests.log" 2>&1; then
-    ok "cargo test --lib"
+if cargo test -p spark_glass --lib --no-default-features -q >"$work_dir/unit_tests.log" 2>&1 \
+    && cargo test -p spark_glass --lib -q >>"$work_dir/unit_tests.log" 2>&1 \
+    && cargo test -p spark_glass --lib --features ffi -q >>"$work_dir/unit_tests.log" 2>&1 \
+    && cargo test -p spark_glass --lib --features test-features -q >>"$work_dir/unit_tests.log" 2>&1 \
+    && cargo test -p spark_glass --lib --all-features -q >>"$work_dir/unit_tests.log" 2>&1; then
+    ok "cargo test --lib (all feature combinations)"
 else
     bad "cargo test --lib — see $work_dir/unit_tests.log"
     cat "$work_dir/unit_tests.log" >&2

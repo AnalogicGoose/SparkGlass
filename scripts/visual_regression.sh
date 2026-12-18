@@ -33,7 +33,7 @@ threshold_percent=0.05
 mkdir -p "$golden_dir" "$candidate_dir" "$diff_dir"
 
 echo "== Rendering scenes =="
-cargo run --example visual_regression
+cargo run --example visual_regression --features test-features
 
 if [ "${1:-}" = "--update" ]; then
     echo "== Updating golden images from candidates =="

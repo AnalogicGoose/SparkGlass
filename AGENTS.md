@@ -10,6 +10,16 @@ SparkGlass is a Rust GPU material engine reproducing Apple's Liquid Glass
 visual effect, meant to eventually back the GoosicReborn app on both Linux
 and Windows. See `README.md` for the short version.
 
+## Branching — check what branch you are on first
+
+This repository follows a three-trunk branching model documented in [`docs/BRANCHING.md`](docs/BRANCHING.md):
+
+- **`main`** is release/deployment only. Never commit directly to `main`.
+- **`develop`** is the production integration trunk. Cut `feature/<slug>` or `fix/<slug>` from `develop` and merge back there.
+- **`experimental`** is the R&D playground for unfinished Phase 9 work and prototype backends. Cut `exp/<slug>` from `experimental` and merge back there.
+
+Never rebase `main`, `develop`, or `experimental`.
+
 ## Read this before writing any code
 
 In order:
@@ -85,13 +95,16 @@ This crate lives nested inside an unrelated outer Cargo workspace
 possibly resolve against the wrong lockfile.
 
 ```sh
-cargo build --all-targets        # everything, including examples/tests
-cargo test --lib                 # unit tests
-bash scripts/verify_backends.sh  # cross-backend byte-identity (sandbox / ffi / gtk / c_smoke)
-bash scripts/visual_regression.sh          # compare against committed goldens
-bash scripts/visual_regression.sh --update # only after a human confirms a visual change is correct
-cargo run --example parameter_sweep        # calibration candidates, never auto-picked
-cargo run                                  # interactive reference app + config mode
+cargo build -p spark_glass --all-targets                           # production library only (test windows gated)
+cargo build -p spark_glass --all-targets --features test-features  # library + all test windows, examples, and reference app
+cargo test -p spark_glass --lib --no-default-features              # pure CPU scene model + presets (glam only)
+cargo test -p spark_glass --lib                                    # unit tests (default gl)
+cargo test -p spark_glass --lib --features ffi                     # unit tests + C ABI
+bash scripts/verify_backends.sh                                    # cross-backend byte-identity (sandbox / ffi / gtk / c_smoke)
+bash scripts/visual_regression.sh                                  # compare against committed goldens
+bash scripts/visual_regression.sh --update                         # only after a human confirms a visual change is correct
+cargo run --example parameter_sweep --features test-features       # calibration candidates, never auto-picked
+cargo run --features test-features                                 # interactive reference app + config mode
 ```
 
 ## The C ABI (`src/ffi/`, `include/spark_glass.h`)

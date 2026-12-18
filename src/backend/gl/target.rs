@@ -10,15 +10,23 @@ pub struct GlTarget {
 }
 
 impl GlTarget {
-    /// Creates an RGBA8 color target. `width`/`height` are clamped to at
-    /// least 1 so a minimized/zero-sized host window never produces an
-    /// invalid framebuffer.
-    pub unsafe fn new(gl: &glow::Context, width: i32, height: i32) -> Self {
+    /// Creates an RGBA8 color target, returning an error if GL allocation or
+    /// framebuffer completeness fails. `width`/`height` are clamped to at least
+    /// 1 so a minimized/zero-sized host window never produces an invalid
+    /// framebuffer. Preserves the host's currently bound `DRAW_FRAMEBUFFER`.
+    pub unsafe fn try_new(gl: &glow::Context, width: i32, height: i32) -> Result<Self, String> {
         unsafe {
             let width = width.max(1);
             let height = height.max(1);
+            let prev_fbo = gl.get_parameter_i32(glow::DRAW_FRAMEBUFFER_BINDING);
+            let restore_fbo = || {
+                let framebuffer = std::num::NonZeroU32::new(prev_fbo as u32).map(glow::NativeFramebuffer);
+                gl.bind_framebuffer(glow::FRAMEBUFFER, framebuffer);
+            };
 
-            let texture = gl.create_texture().expect("create render target texture");
+            let texture = gl
+                .create_texture()
+                .map_err(|e| format!("create render target texture: {e}"))?;
             gl.bind_texture(glow::TEXTURE_2D, Some(texture));
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
@@ -44,7 +52,14 @@ impl GlTarget {
                 glow::CLAMP_TO_EDGE as i32,
             );
 
-            let fbo = gl.create_framebuffer().expect("create framebuffer");
+            let fbo = match gl.create_framebuffer() {
+                Ok(fbo) => fbo,
+                Err(e) => {
+                    gl.bind_texture(glow::TEXTURE_2D, None);
+                    gl.delete_texture(texture);
+                    return Err(format!("create framebuffer: {e}"));
+                }
+            };
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(fbo));
             gl.framebuffer_texture_2d(
                 glow::FRAMEBUFFER,
@@ -54,20 +69,20 @@ impl GlTarget {
                 0,
             );
             let status = gl.check_framebuffer_status(glow::FRAMEBUFFER);
-            assert_eq!(
-                status,
-                glow::FRAMEBUFFER_COMPLETE,
-                "SparkGlass GL target incomplete: 0x{status:x}"
-            );
-            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            restore_fbo();
             gl.bind_texture(glow::TEXTURE_2D, None);
+            if status != glow::FRAMEBUFFER_COMPLETE {
+                gl.delete_framebuffer(fbo);
+                gl.delete_texture(texture);
+                return Err(format!("SparkGlass GL target incomplete: 0x{status:x}"));
+            }
 
-            Self {
+            Ok(Self {
                 fbo,
                 texture,
                 width,
                 height,
-            }
+            })
         }
     }
 

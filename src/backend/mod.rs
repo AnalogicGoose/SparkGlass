@@ -2,4 +2,5 @@
 //! [`crate::glass`] knows nothing about any of these; a backend only turns a
 //! [`crate::glass::GlassScene`] into GPU commands.
 
+#[cfg(feature = "gl")]
 pub mod gl;

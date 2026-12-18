@@ -74,21 +74,31 @@ const TUNED_PROFILES_PATH: &str = "tests/tuned_profiles.txt";
 // docs/SparkGlass_IMPLEMENTATION_STATUS.md's Phase 8.5/8.8 sections), so
 // appending them changes nothing about how Clear/White tint/Black tint
 // already look; they're just now live-tunable too.
-const PROFILES: [GlassProfile; 3] = [
+const PROFILES: [GlassProfile; 5] = [
     GlassProfile {
-        name: "Clear",
-        values: [2., 30., 0.2, 6., 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
-        dark: false,
-    },
-    GlassProfile {
-        name: "White tint",
-        values: [2., 30., 0.2, 16., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
-        dark: false,
-    },
-    GlassProfile {
-        name: "Black tint",
+        name: "Goosic Tinted Dark",
         values: [2., 30., 0.2, 16., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
         dark: true,
+    },
+    GlassProfile {
+        name: "Goosic Tinted Light",
+        values: [2., 30., 0.2, 16., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
+        dark: false,
+    },
+    GlassProfile {
+        name: "Goosic Clear Dark",
+        values: [2., 30., 0.2, 6.4, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
+        dark: true,
+    },
+    GlassProfile {
+        name: "Goosic Clear Light",
+        values: [2., 30., 0.2, 6.4, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
+        dark: false,
+    },
+    GlassProfile {
+        name: "Goosic Full Player Clear",
+        values: [2., 30., 0.2, 6., 0.25, 0., 0.2, 0.15, 0., 0., 0., 0.],
+        dark: false,
     },
 ];
 
@@ -154,6 +164,8 @@ fn draw_cover(texture: &Texture2D, width: f32, height: f32) {
 /// agree on what those look like.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DemoScene {
+    GoosicShell,
+    GoosicFullPlayer,
     Reference,
     PanelOnly,
     PillOnly,
@@ -163,7 +175,9 @@ enum DemoScene {
     AppleReference,
 }
 impl DemoScene {
-    const ALL: [DemoScene; 7] = [
+    const ALL: [DemoScene; 9] = [
+        DemoScene::GoosicShell,
+        DemoScene::GoosicFullPlayer,
         DemoScene::Reference,
         DemoScene::PanelOnly,
         DemoScene::PillOnly,
@@ -174,6 +188,8 @@ impl DemoScene {
     ];
     fn label(self) -> &'static str {
         match self {
+            DemoScene::GoosicShell => "Goosic Shell (presets)",
+            DemoScene::GoosicFullPlayer => "Goosic Full Player (clear presets)",
             DemoScene::Reference => "Reference (tunable)",
             DemoScene::PanelOnly => "Panel only",
             DemoScene::PillOnly => "Pill only",
@@ -252,8 +268,28 @@ fn style_swatch(id: u64, center: Vec2, style: GlassStyle) -> GlassSurface {
 /// Builds the fixed surface list for a demo scene. `Reference`'s surfaces
 /// are the ones `apply_tuning` drives from the config-mode sliders/profiles;
 /// every other scene is a fixed comparison rendering.
-fn build_demo_surfaces(demo: DemoScene, w: f32, h: f32) -> Vec<GlassSurface> {
+fn build_demo_surfaces(demo: DemoScene, w: f32, h: f32, goosic_dark: bool, goosic_tint: f32) -> Vec<GlassSurface> {
     match demo {
+        DemoScene::GoosicShell => {
+            let sidebar_w = 240.0;
+            let content_cx = sidebar_w + (w - sidebar_w) * 0.5;
+            vec![
+                GlassPreset::Sidebar.build_surface(1, vec2(sidebar_w * 0.5, h * 0.5), vec2(sidebar_w, h), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::SearchPill.build_surface(2, vec2(content_cx, 46.0), vec2(360.0, 44.0), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::Circle.build_surface(3, vec2(w - 88.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::Circle.build_surface(4, vec2(w - 36.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::Card.build_surface(5, vec2(content_cx, h * 0.5), vec2(460.0, 260.0), goosic_dark, goosic_tint, 1.0),
+                GlassPreset::PlayerPill.build_surface(6, vec2(content_cx, h - 62.0), vec2(560.0, 68.0), goosic_dark, goosic_tint, 1.0),
+            ]
+        }
+        DemoScene::GoosicFullPlayer => vec![
+            GlassPreset::ClearCapsule.build_surface(1, vec2(84.0, 46.0), vec2(112.0, 40.0), goosic_dark, goosic_tint, 1.0),
+            GlassPreset::ClearCircle.build_surface(2, vec2(w - 96.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
+            GlassPreset::ClearCircle.build_surface(3, vec2(w - 44.0, 46.0), vec2(40.0, 40.0), goosic_dark, goosic_tint, 1.0),
+            GlassPreset::ClearCircle.build_surface(4, vec2(w * 0.5 - 208.0, h - 68.0), vec2(48.0, 48.0), goosic_dark, goosic_tint, 1.0),
+            GlassPreset::ClearCapsule.build_surface(5, vec2(w * 0.5, h - 68.0), vec2(320.0, 64.0), goosic_dark, goosic_tint, 1.0),
+            GlassPreset::ClearCircle.build_surface(6, vec2(w * 0.5 + 208.0, h - 68.0), vec2(48.0, 48.0), goosic_dark, goosic_tint, 1.0),
+        ],
         DemoScene::Reference => vec![panel(1, vec2(w * 0.5, h * 0.4), false), pill(2, vec2(w * 0.5, h * 0.86))],
         DemoScene::PanelOnly => vec![panel(1, vec2(w * 0.5, h * 0.5), false)],
         DemoScene::PillOnly => vec![pill(1, vec2(w * 0.5, h * 0.5))],
@@ -317,7 +353,7 @@ fn apply_tuning(scene: &mut GlassScene, params: &[Param], dark: bool) {
 /// have to be read off the HUD and retyped by hand. Format is deliberately
 /// simple (not TOML/JSON) — no new dependency, easy for a human to read,
 /// easy for an AI session to parse back out afterward.
-fn save_profiles(profiles: &[GlassProfile; 3]) -> std::io::Result<()> {
+fn save_profiles(profiles: &[GlassProfile]) -> std::io::Result<()> {
     use std::io::Write;
     let mut out = String::new();
     out.push_str("# SparkGlass tuned profiles\n");
@@ -379,38 +415,22 @@ fn draw_debug(scene: &GlassScene) {
 /// adaptive glass used elsewhere), since its own readability can't depend
 /// on the backdrop or demo currently showing through it.
 fn config_panel_glass(center: Vec2, size: Vec2) -> GlassSurface {
-    let (mut material, optics, lighting) = preset(GlassStyle::Thin, true);
-    material.dark_tint = true;
-    material.tint_opacity = 0.92;
-    GlassSurface {
-        id: u64::MAX,
-        geometry: GlassGeometry::RoundedRect {
-            center,
-            size,
-            radius: 14.0,
-            smoothing: 0.45,
-        },
-        material,
-        optics,
-        lighting,
-        interaction: GlassInteraction::Idle,
-        style: GlassStyle::Control,
-    }
+    let mut surface = GlassPreset::Card.build_surface(u64::MAX, center, size, true, 1.0, 1.0);
+    surface.material.tint_opacity = 0.94;
+    surface
 }
 
 /// A UI skin where every widget's background is transparent (or
 /// near-transparent for buttons/inputs, so they still read as
-/// interactive) with light text — meant to sit on top of
-/// `config_panel_glass`'s real glass instead of macroquad's own default
-/// gray widget skin. `Style`'s own fields are all `pub(crate)` inside
-/// macroquad, so this goes through the public `StyleBuilder` API rather
-/// than mutating a cloned default `Skin` field-by-field.
+/// interactive) with Goosic's monochrome neutral text (`#f6f6f9`) — meant
+/// to sit on top of `config_panel_glass`'s real glass instead of
+/// macroquad's own default gray widget skin.
 fn build_glass_skin(ui: &macroquad::ui::Ui) -> macroquad::ui::Skin {
-    let text = WHITE;
+    let text = Color::new(0.965, 0.965, 0.976, 1.0);
     let invisible = Color::new(0., 0., 0., 0.);
-    let control_bg = Color::new(1., 1., 1., 0.14);
-    let control_bg_hovered = Color::new(1., 1., 1., 0.24);
-    let control_bg_clicked = Color::new(1., 1., 1., 0.34);
+    let control_bg = Color::new(1., 1., 1., 0.08);
+    let control_bg_hovered = Color::new(1., 1., 1., 0.16);
+    let control_bg_clicked = Color::new(1., 1., 1., 0.24);
 
     let window_style = ui
         .style_builder()
@@ -475,9 +495,12 @@ async fn main() {
     backgrounds[0] = Some(load_background(BACKGROUNDS[0]));
 
     let (w, h) = (screen_width(), screen_height());
-    let mut demo_scene = DemoScene::Reference;
+    let mut demo_scene = DemoScene::GoosicShell;
     let mut previous_demo_scene = demo_scene;
-    let mut scene = GlassScene::new(build_demo_surfaces(demo_scene, w, h));
+    let mut goosic_dark = true;
+    let mut goosic_tint = 1.0_f32;
+    let mut previous_goosic = (goosic_dark, goosic_tint);
+    let mut scene = GlassScene::new(build_demo_surfaces(demo_scene, w, h, goosic_dark, goosic_tint));
     if std::env::var_os("SPARK_GLASS_TEST_OVERLAP").is_some() {
         scene.surfaces[1].geometry = scene.surfaces[1]
             .geometry
@@ -598,11 +621,12 @@ async fn main() {
         // scrolls internally (macroquad's own built-in behavior) if
         // content ever exceeds panel_size, so nothing here needs to be
         // pixel-perfect to avoid clipping.
-        let panel_size = vec2(400.0, 640.0);
-        let panel_center = vec2(16.0 + panel_size.x * 0.5, 16.0 + panel_size.y * 0.5);
+        let panel_size = vec2(320.0, 620.0);
+        let panel_origin = vec2((w - panel_size.x - 16.0).max(16.0), 20.0);
+        let panel_center = panel_origin + panel_size * 0.5;
         if show_hud {
             root_ui().push_skin(&glass_skin);
-            widgets::Window::new(hash!(), vec2(16.0, 16.0), panel_size)
+            widgets::Window::new(hash!(), panel_origin, panel_size)
                 .label("SparkGlass Config")
                 .titlebar(true)
                 // Deliberately NOT movable: config_panel_glass() below
@@ -694,7 +718,7 @@ async fn main() {
                                     GlassInteraction::Dragged => GlassInteraction::Idle,
                                 };
                             }
-                            if widgets::Button::new("Save all 3 profiles [S]").ui(ui) {
+                            if widgets::Button::new("Save all profiles [S]").ui(ui) {
                                 let message = match save_profiles(&profiles) {
                                     Ok(()) => format!("Saved {TUNED_PROFILES_PATH}"),
                                     Err(e) => format!("Save failed: {e}"),
@@ -702,8 +726,17 @@ async fn main() {
                                 save_message = Some((message, Instant::now()));
                             }
                         }
+                        DemoScene::GoosicShell | DemoScene::GoosicFullPlayer => {
+                            widgets::Checkbox::new(hash!("goosic_dark"))
+                                .label("Goosic Dark Mode")
+                                .ui(ui, &mut goosic_dark);
+                            widgets::Slider::new(hash!("goosic_tint"), 0.0..1.0)
+                                .label("Clear <-> Tinted")
+                                .label_width(130.0)
+                                .ui(ui, &mut goosic_tint);
+                        }
                         _ => {
-                            widgets::Label::new("(sliders apply to the Reference/Apple reference demos only)").ui(ui);
+                            widgets::Label::new("(sliders apply to Goosic / Reference / Apple demos)").ui(ui);
                         }
                     }
                     ui.separator();
@@ -739,8 +772,10 @@ async fn main() {
             root_ui().pop_skin();
         }
 
-        if demo_scene != previous_demo_scene {
-            scene.surfaces = build_demo_surfaces(demo_scene, w, h);
+        let goosic_changed = matches!(demo_scene, DemoScene::GoosicShell | DemoScene::GoosicFullPlayer)
+            && previous_goosic != (goosic_dark, goosic_tint);
+        if demo_scene != previous_demo_scene || goosic_changed {
+            scene.surfaces = build_demo_surfaces(demo_scene, w, h, goosic_dark, goosic_tint);
             scene.groups.clear();
             if demo_scene == DemoScene::OverlappingPanels {
                 // Phase 9.3 (Shared/Merged SDF) showcase: grouping these two
@@ -753,6 +788,7 @@ async fn main() {
                     .expect("both ids exist — just built by build_demo_surfaces");
             }
             previous_demo_scene = demo_scene;
+            previous_goosic = (goosic_dark, goosic_tint);
             drag = None;
         }
 

@@ -1,41 +1,125 @@
-//! Phase 4 windowless-core proof: the same SparkGlass material rendered
-//! through `winit` + `glutin` + `glow`, with no Macroquad anywhere in this
-//! binary. This is the development sandbox described in
-//! `docs/SparkGlass_MASTER_ARCHITECTURE.md` (§45) — it owns the window and
-//! event loop, which the production core never will.
+//! Phase 4 windowless-core proof: the SparkGlass material rendered through
+//! `winit` + `glutin` + `glow`, with no Macroquad anywhere in this binary.
 //!
-//! Run with: `cargo run --example sandbox`
+//! Starts in `ShowcaseScene::GoosicShell` (dark, tinted, 1x scale) so captures
+//! match `ffi_smoke` and `gtk_glarea` byte-for-byte. Interactive controls:
+//! - `1`..`4` or `[` / `]`: switch showcase scene
+//! - `D`: toggle Dark / Light appearance
+//! - `C`: toggle Clear (0.0) / Tinted (1.0)
+//! - `Up` / `Down` or `=` / `-`: adjust Clear <-> Tinted slider
+//! - `B`: cycle backgrounds 1..4
+//! - `R`: toggle reduced transparency
+//! - Mouse hover / drag: highlight and reposition glass surfaces
+//!
+//! Run with: `cargo run --example sandbox --features test-features`
+
+mod common;
 
 use std::ffi::CString;
 use std::num::NonZeroU32;
 
+use common::{BACKGROUNDS, ShowcaseScene, build_showcase_scene};
 use glam::{Vec2, vec2};
+use glow::HasContext;
 use glutin::config::ConfigTemplateBuilder;
-use glutin::context::{ContextApi, ContextAttributesBuilder, NotCurrentGlContext, PossiblyCurrentContext, Version};
+use glutin::context::{
+    ContextApi, ContextAttributesBuilder, NotCurrentGlContext, PossiblyCurrentContext, Version,
+};
 use glutin::display::{GetGlDisplay, GlDisplay};
 use glutin::prelude::*;
 use glutin::surface::{GlSurface, Surface, SwapInterval, WindowSurface};
 use glutin_winit::{DisplayBuilder, GlWindow};
 use raw_window_handle::HasWindowHandle;
-use spark_glass::backend::gl::{GlGlassRenderer, upload_rgba8};
-use spark_glass::glass::*;
+use spark_glass::{GlGlassRenderer, GlassInteraction, GlassScene, upload_rgba8};
 use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowAttributes, WindowId};
-
-const BACKGROUND: &[u8] = include_bytes!("../assets/image1.jpg");
 
 struct AppState {
     window: Window,
     gl_surface: Surface<WindowSurface>,
     gl_context: PossiblyCurrentContext,
     gl: glow::Context,
-    renderer: GlGlassRenderer,
-    background: glow::NativeTexture,
-    background_size: Vec2,
+    renderer: Option<GlGlassRenderer>,
+    backgrounds: Vec<(glow::NativeTexture, Vec2)>,
+    bg_index: usize,
+    showcase: ShowcaseScene,
+    dark_mode: bool,
+    tint: f32,
+    reduced_transparency: bool,
     scene: GlassScene,
+    cursor_pos: Option<Vec2>,
+    dragging: Option<(usize, Vec2)>,
     frame: u64,
+}
+
+impl AppState {
+    fn rebuild_scene(&mut self) {
+        let size = self.window.inner_size();
+        let mut scene = build_showcase_scene(
+            self.showcase,
+            size.width as f32,
+            size.height as f32,
+            self.dark_mode,
+            self.tint,
+            1.0,
+        );
+        scene.reduced_transparency = self.reduced_transparency;
+        self.scene = scene;
+        self.dragging = None;
+        self.update_interactions();
+        self.update_title();
+    }
+
+    fn update_interactions(&mut self) {
+        let hovered = if self.dragging.is_none() {
+            self.cursor_pos.and_then(|pos| self.scene.surface_at(pos))
+        } else {
+            None
+        };
+        for (idx, surface) in self.scene.surfaces.iter_mut().enumerate() {
+            surface.interaction = if self.dragging.is_some_and(|(drag_idx, _)| drag_idx == idx) {
+                GlassInteraction::Dragged
+            } else if hovered == Some(idx) {
+                GlassInteraction::Hovered
+            } else {
+                GlassInteraction::Idle
+            };
+        }
+    }
+
+    fn update_title(&self) {
+        let mode = if self.dark_mode { "Dark" } else { "Light" };
+        let rt = if self.reduced_transparency { " | ReducedTransparency" } else { "" };
+        self.window.set_title(&format!(
+            "SparkGlass Sandbox — {} | {} | Tint {:.0}%{} | Bg {}/{} | [1-4/[] Scene, D Dark/Light, C Clear/Tint, B Bg, R RT]",
+            self.showcase.label(),
+            mode,
+            self.tint * 100.0,
+            rt,
+            self.bg_index + 1,
+            self.backgrounds.len(),
+        ));
+    }
+
+    fn cleanup(&mut self) {
+        if let Some(renderer) = self.renderer.take() {
+            unsafe {
+                renderer.destroy(&self.gl);
+                for (tex, _) in self.backgrounds.drain(..) {
+                    self.gl.delete_texture(tex);
+                }
+            }
+        }
+    }
+}
+
+impl Drop for AppState {
+    fn drop(&mut self) {
+        self.cleanup();
+    }
 }
 
 #[derive(Default)]
@@ -50,7 +134,7 @@ impl ApplicationHandler for App {
         }
 
         let window_attributes = WindowAttributes::default()
-            .with_title("SparkGlass — windowless-core sandbox (glow backend)")
+            .with_title("SparkGlass Sandbox — Goosic Shell")
             .with_inner_size(winit::dpi::LogicalSize::new(1280.0, 800.0));
 
         let template = ConfigTemplateBuilder::new().with_alpha_size(8);
@@ -73,8 +157,6 @@ impl ApplicationHandler for App {
         let raw_window_handle = window.window_handle().ok().map(|h| h.as_raw());
         let gl_display = gl_config.display();
 
-        // Per the architecture's GLES-baseline direction (§8): ask for GLES
-        // 3.0 first, fall back to whatever desktop GL the driver offers.
         let gles_attrs = ContextAttributesBuilder::new()
             .with_context_api(ContextApi::Gles(Some(Version::new(3, 0))))
             .build(raw_window_handle);
@@ -109,103 +191,191 @@ impl ApplicationHandler for App {
         let size = window.inner_size();
         let renderer = GlGlassRenderer::new(&gl, size.width as f32, size.height as f32);
 
-        // Every other texture this renderer samples is FBO-rendered, where a
-        // GL quirk means v=0 ends up at the *bottom* of what was drawn (see
-        // the vertex shader's uv flip). A plain CPU upload has no such
-        // rasterization step, so row 0 of the source image lands at v=0
-        // directly. Flipping once here keeps this texture consistent with
-        // that same convention, instead of special-casing the backdrop draw.
-        let image = image::load_from_memory(BACKGROUND)
-            .expect("failed to decode sandbox background")
-            .to_rgba8();
-        let image = image::imageops::flip_vertical(&image);
-        let background_size = vec2(image.width() as f32, image.height() as f32);
-        let background = unsafe {
-            upload_rgba8(&gl, image.width() as i32, image.height() as i32, image.as_raw())
-        };
-        renderer.draw_backdrop(&gl, background, background_size);
+        let backgrounds: Vec<(glow::NativeTexture, Vec2)> = BACKGROUNDS
+            .iter()
+            .map(|bytes| {
+                let image = image::load_from_memory(bytes)
+                    .expect("failed to decode sandbox background")
+                    .to_rgba8();
+                let image = image::imageops::flip_vertical(&image);
+                let tex_size = vec2(image.width() as f32, image.height() as f32);
+                let tex = unsafe {
+                    upload_rgba8(&gl, image.width() as i32, image.height() as i32, image.as_raw())
+                };
+                (tex, tex_size)
+            })
+            .collect();
 
-        let (w, h) = (size.width as f32, size.height as f32);
-        // Phase 8.1 (docs/SparkGlass_ROADMAP.md): each surface gets its own
-        // style's preset instead of one profile stamped onto every surface
-        // — a large Regular panel and a small Control pill are not the same
-        // material merely scaled to different dimensions.
-        let (panel_material, panel_optics, panel_lighting) = preset(GlassStyle::Regular, false);
-        let (pill_material, pill_optics, pill_lighting) = preset(GlassStyle::Control, false);
-        let scene = GlassScene::new(vec![
-            GlassSurface {
-                id: 1,
-                geometry: GlassGeometry::RoundedRect {
-                    center: vec2(w * 0.5, h * 0.4),
-                    size: vec2(640.0, 498.0),
-                    radius: 34.0,
-                    smoothing: 0.6,
-                },
-                material: panel_material,
-                optics: panel_optics,
-                lighting: panel_lighting,
-                interaction: GlassInteraction::Idle,
-                style: GlassStyle::Regular,
-            },
-            GlassSurface {
-                id: 2,
-                geometry: GlassGeometry::RoundedRect {
-                    center: vec2(w * 0.5, h * 0.86),
-                    size: vec2(380.0, 88.0),
-                    radius: 44.0,
-                    smoothing: 0.0,
-                },
-                material: pill_material,
-                optics: pill_optics,
-                lighting: pill_lighting,
-                interaction: GlassInteraction::Idle,
-                style: GlassStyle::Control,
-            },
-        ]);
+        renderer.draw_backdrop(&gl, backgrounds[0].0, backgrounds[0].1);
 
-        self.state = Some(AppState {
+        let showcase = ShowcaseScene::GoosicShell;
+        let dark_mode = true;
+        let tint = 1.0;
+        let scene = build_showcase_scene(
+            showcase,
+            size.width as f32,
+            size.height as f32,
+            dark_mode,
+            tint,
+            1.0,
+        );
+
+        let app_state = AppState {
             window,
             gl_surface,
             gl_context,
             gl,
-            renderer,
-            background,
-            background_size,
+            renderer: Some(renderer),
+            backgrounds,
+            bg_index: 0,
+            showcase,
+            dark_mode,
+            tint,
+            reduced_transparency: false,
             scene,
+            cursor_pos: None,
+            dragging: None,
             frame: 0,
-        });
+        };
+        app_state.update_title();
+        self.state = Some(app_state);
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _window_id: WindowId, event: WindowEvent) {
         let Some(state) = self.state.as_mut() else { return };
 
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                state.cleanup();
+                event_loop.exit();
+            }
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 state
                     .gl_surface
                     .resize(&state.gl_context, NonZeroU32::new(size.width).unwrap(), NonZeroU32::new(size.height).unwrap());
-                state.renderer.resize_if_needed(&state.gl, size.width as f32, size.height as f32);
-                state.renderer.draw_backdrop(&state.gl, state.background, state.background_size);
+                if let Some(renderer) = state.renderer.as_mut() {
+                    renderer.resize_if_needed(&state.gl, size.width as f32, size.height as f32);
+                    let (bg, bg_size) = state.backgrounds[state.bg_index];
+                    renderer.draw_backdrop(&state.gl, bg, bg_size);
+                }
+                state.rebuild_scene();
                 state.window.request_redraw();
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let pos = vec2(position.x as f32, position.y as f32);
+                state.cursor_pos = Some(pos);
+                if let Some((idx, offset)) = state.dragging {
+                    let next_center = pos + offset;
+                    let geometry = state.scene.surfaces[idx].geometry.with_center(next_center);
+                    state.scene.surfaces[idx].geometry = geometry;
+                }
+                state.update_interactions();
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                if let Some(pos) = state.cursor_pos
+                    && let Some(idx) = state.scene.surface_at(pos)
+                {
+                    state.scene.bring_to_front(idx);
+                    let top = state.scene.surfaces.len() - 1;
+                    let offset = state.scene.surfaces[top].geometry.center() - pos;
+                    state.dragging = Some((top, offset));
+                    state.update_interactions();
+                }
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: MouseButton::Left,
+                ..
+            } => {
+                state.dragging = None;
+                state.update_interactions();
+            }
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                let mut changed = false;
+                match event.logical_key.as_ref() {
+                    Key::Character("1") => {
+                        state.showcase = ShowcaseScene::GoosicShell;
+                        changed = true;
+                    }
+                    Key::Character("2") => {
+                        state.showcase = ShowcaseScene::GoosicFullPlayer;
+                        changed = true;
+                    }
+                    Key::Character("3") => {
+                        state.showcase = ShowcaseScene::GoosicPresetGallery;
+                        changed = true;
+                    }
+                    Key::Character("4") => {
+                        state.showcase = ShowcaseScene::ClassicReference;
+                        changed = true;
+                    }
+                    Key::Character("[") => {
+                        state.showcase = state.showcase.prev();
+                        changed = true;
+                    }
+                    Key::Character("]") => {
+                        state.showcase = state.showcase.next();
+                        changed = true;
+                    }
+                    Key::Character("d" | "D") => {
+                        state.dark_mode = !state.dark_mode;
+                        changed = true;
+                    }
+                    Key::Character("c" | "C") => {
+                        state.tint = if state.tint > 0.5 { 0.0 } else { 1.0 };
+                        changed = true;
+                    }
+                    Key::Character("=" | "+") | Key::Named(NamedKey::ArrowUp) => {
+                        state.tint = (state.tint + 0.1).min(1.0);
+                        changed = true;
+                    }
+                    Key::Character("-") | Key::Named(NamedKey::ArrowDown) => {
+                        state.tint = (state.tint - 0.1).max(0.0);
+                        changed = true;
+                    }
+                    Key::Character("b" | "B") => {
+                        state.bg_index = (state.bg_index + 1) % state.backgrounds.len();
+                        if let Some(renderer) = state.renderer.as_ref() {
+                            let (bg, bg_size) = state.backgrounds[state.bg_index];
+                            renderer.draw_backdrop(&state.gl, bg, bg_size);
+                        }
+                        state.update_title();
+                    }
+                    Key::Character("r" | "R") => {
+                        state.reduced_transparency = !state.reduced_transparency;
+                        changed = true;
+                    }
+                    Key::Named(NamedKey::Escape) => {
+                        state.cleanup();
+                        event_loop.exit();
+                        return;
+                    }
+                    _ => {}
+                }
+                if changed {
+                    state.rebuild_scene();
+                }
             }
             WindowEvent::RedrawRequested => {
                 state.scene.frame += 1;
                 state.frame += 1;
-                state.renderer.render(&state.gl, &state.scene);
+                if let Some(renderer) = state.renderer.as_mut() {
+                    renderer.render(&state.gl, &state.scene);
+                    let size = state.window.inner_size();
+                    renderer.present(&state.gl, size.width as i32, size.height as i32);
 
-                let size = state.window.inner_size();
-                state.renderer.present(&state.gl, size.width as i32, size.height as i32);
-
-                // Debug/test-tooling only readback (architecture doc §43
-                // explicitly allows this for screenshot capture; it never
-                // runs in the normal render path).
-                if let Ok(path) = std::env::var("SPARK_GLASS_SANDBOX_CAPTURE")
-                    && state.frame == 5
-                {
-                    capture_png(&state.gl, size.width, size.height, &path);
-                    event_loop.exit();
-                    return;
+                    if let Ok(path) = std::env::var("SPARK_GLASS_SANDBOX_CAPTURE")
+                        && state.frame == 5
+                    {
+                        capture_png(&state.gl, size.width, size.height, &path);
+                        state.cleanup();
+                        event_loop.exit();
+                        return;
+                    }
                 }
 
                 state
@@ -219,9 +389,7 @@ impl ApplicationHandler for App {
     }
 }
 
-/// Test-tooling readback only — never called from the normal render path.
 fn capture_png(gl: &glow::Context, width: u32, height: u32, path: &str) {
-    use glow::HasContext;
     let mut pixels = vec![0u8; (width * height * 4) as usize];
     unsafe {
         gl.read_pixels(
@@ -234,7 +402,6 @@ fn capture_png(gl: &glow::Context, width: u32, height: u32, path: &str) {
             glow::PixelPackData::Slice(&mut pixels),
         );
     }
-    // glReadPixels rows start at the bottom; flip to a top-down PNG.
     let stride = (width * 4) as usize;
     let mut flipped = vec![0u8; pixels.len()];
     for row in 0..height as usize {

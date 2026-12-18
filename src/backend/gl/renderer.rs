@@ -82,11 +82,10 @@ struct GlassProgram {
 }
 
 impl GlassProgram {
-    unsafe fn new(gl: &glow::Context) -> Self {
+    unsafe fn try_new(gl: &glow::Context) -> Result<Self, String> {
         unsafe {
-            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../glass.frag"))
-                .expect("glass.frag must compile");
-            Self {
+            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../glass.frag"))?;
+            Ok(Self {
                 ndc_size: loc(gl, program, "u_ndc_size"),
                 rect: loc(gl, program, "u_rect"),
                 resolution: loc(gl, program, "u_resolution"),
@@ -120,7 +119,7 @@ impl GlassProgram {
                 u_scene_blur: loc(gl, program, "u_scene_blur"),
                 u_stack_mask: loc(gl, program, "u_stack_mask"),
                 program,
-            }
+            })
         }
     }
 }
@@ -136,11 +135,10 @@ struct MaskProgram {
 }
 
 impl MaskProgram {
-    unsafe fn new(gl: &glow::Context) -> Self {
+    unsafe fn try_new(gl: &glow::Context) -> Result<Self, String> {
         unsafe {
-            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../glass_mask.frag"))
-                .expect("glass_mask.frag must compile");
-            Self {
+            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../glass_mask.frag"))?;
+            Ok(Self {
                 ndc_size: loc(gl, program, "u_ndc_size"),
                 rect: loc(gl, program, "u_rect"),
                 center: loc(gl, program, "u_center"),
@@ -148,7 +146,7 @@ impl MaskProgram {
                 radius: loc(gl, program, "u_radius"),
                 smoothing: loc(gl, program, "u_smoothing"),
                 program,
-            }
+            })
         }
     }
 }
@@ -164,11 +162,10 @@ struct BlurProgram {
 }
 
 impl BlurProgram {
-    unsafe fn new(gl: &glow::Context) -> Self {
+    unsafe fn try_new(gl: &glow::Context) -> Result<Self, String> {
         unsafe {
-            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../blur.frag"))
-                .expect("blur.frag must compile");
-            Self {
+            let program = compile_program(gl, VERTEX_SHADER, include_str!("../../blur.frag"))?;
+            Ok(Self {
                 ndc_size: loc(gl, program, "u_ndc_size"),
                 rect: loc(gl, program, "u_rect"),
                 texel: loc(gl, program, "u_texel"),
@@ -176,7 +173,7 @@ impl BlurProgram {
                 sigma: loc(gl, program, "u_sigma"),
                 texture: loc(gl, program, "Texture"),
                 program,
-            }
+            })
         }
     }
 }
@@ -199,22 +196,51 @@ struct SceneTargets {
 }
 
 impl SceneTargets {
-    unsafe fn new(gl: &glow::Context, width: i32, height: i32) -> Self {
+    unsafe fn try_new(gl: &glow::Context, width: i32, height: i32) -> Result<Self, String> {
         unsafe {
             let (hw, hh) = ((width / 2).max(1), (height / 2).max(1));
-            Self {
-                sharp: GlTarget::new(gl, width, height),
-                blur: GlTarget::new(gl, hw, hh),
-                blur_tmp: GlTarget::new(gl, hw, hh),
-                stack_a: GlTarget::new(gl, width, height),
-                stack_b: GlTarget::new(gl, width, height),
-                mask_a: GlTarget::new(gl, width, height),
-                mask_b: GlTarget::new(gl, width, height),
-                mask_blur: GlTarget::new(gl, hw, hh),
-                mask_blur_tmp: GlTarget::new(gl, hw, hh),
-                output: GlTarget::new(gl, width, height),
+            let dims = [
+                (width, height),
+                (hw, hh),
+                (hw, hh),
+                (width, height),
+                (width, height),
+                (width, height),
+                (width, height),
+                (hw, hh),
+                (hw, hh),
+                (width, height),
+            ];
+            let mut allocated = Vec::with_capacity(dims.len());
+            for (w, h) in dims {
+                match GlTarget::try_new(gl, w, h) {
+                    Ok(target) => allocated.push(target),
+                    Err(err) => {
+                        for target in allocated {
+                            target.destroy(gl);
+                        }
+                        return Err(err);
+                    }
+                }
             }
+            let mut iter = allocated.into_iter();
+            Ok(Self {
+                sharp: iter.next().expect("sharp target"),
+                blur: iter.next().expect("blur target"),
+                blur_tmp: iter.next().expect("blur_tmp target"),
+                stack_a: iter.next().expect("stack_a target"),
+                stack_b: iter.next().expect("stack_b target"),
+                mask_a: iter.next().expect("mask_a target"),
+                mask_b: iter.next().expect("mask_b target"),
+                mask_blur: iter.next().expect("mask_blur target"),
+                mask_blur_tmp: iter.next().expect("mask_blur_tmp target"),
+                output: iter.next().expect("output target"),
+            })
         }
+    }
+
+    unsafe fn new(gl: &glow::Context, width: i32, height: i32) -> Self {
+        unsafe { Self::try_new(gl, width, height) }.expect("failed to allocate SparkGlass GL targets")
     }
 
     unsafe fn destroy(&self, gl: &glow::Context) {
@@ -242,9 +268,6 @@ pub struct GlGlassRenderer {
     mask: MaskProgram,
     blur: BlurProgram,
     quad_vao: glow::NativeVertexArray,
-    // Kept for a future explicit-teardown API (GL resource lifecycle is still
-    // OPEN per the architecture doc, §29); not read yet.
-    #[allow(dead_code)]
     quad_vbo: glow::NativeBuffer,
     targets: SceneTargets,
     width: i32,
@@ -252,24 +275,63 @@ pub struct GlGlassRenderer {
 }
 
 impl GlGlassRenderer {
-    pub fn new(gl: &glow::Context, width: f32, height: f32) -> Self {
+    /// Creates a new renderer against the GL/GLES context currently bound on
+    /// this thread, returning an error if shader compilation or framebuffer
+    /// allocation fails.
+    pub fn try_new(gl: &glow::Context, width: f32, height: f32) -> Result<Self, String> {
         unsafe {
-            let glass = GlassProgram::new(gl);
-            let mask = MaskProgram::new(gl);
-            let blur = BlurProgram::new(gl);
-            let (quad_vao, quad_vbo) = create_unit_quad(gl);
+            let glass = GlassProgram::try_new(gl)?;
+            let mask = match MaskProgram::try_new(gl) {
+                Ok(mask) => mask,
+                Err(err) => {
+                    gl.delete_program(glass.program);
+                    return Err(err);
+                }
+            };
+            let blur = match BlurProgram::try_new(gl) {
+                Ok(blur) => blur,
+                Err(err) => {
+                    gl.delete_program(glass.program);
+                    gl.delete_program(mask.program);
+                    return Err(err);
+                }
+            };
+            let (quad_vao, quad_vbo) = match try_create_unit_quad(gl) {
+                Ok(quad) => quad,
+                Err(err) => {
+                    gl.delete_program(glass.program);
+                    gl.delete_program(mask.program);
+                    gl.delete_program(blur.program);
+                    return Err(err);
+                }
+            };
             let (w, h) = (width.max(1.0) as i32, height.max(1.0) as i32);
-            Self {
+            let targets = match SceneTargets::try_new(gl, w, h) {
+                Ok(targets) => targets,
+                Err(err) => {
+                    gl.delete_program(glass.program);
+                    gl.delete_program(mask.program);
+                    gl.delete_program(blur.program);
+                    gl.delete_vertex_array(quad_vao);
+                    gl.delete_buffer(quad_vbo);
+                    return Err(err);
+                }
+            };
+            Ok(Self {
                 glass,
                 mask,
                 blur,
                 quad_vao,
                 quad_vbo,
-                targets: SceneTargets::new(gl, w, h),
+                targets,
                 width: w,
                 height: h,
-            }
+            })
         }
+    }
+
+    pub fn new(gl: &glow::Context, width: f32, height: f32) -> Self {
+        Self::try_new(gl, width, height).expect("failed to initialize SparkGlass GL renderer")
     }
 
     pub fn resize_if_needed(&mut self, gl: &glow::Context, width: f32, height: f32) {
@@ -403,6 +465,24 @@ impl GlGlassRenderer {
 
     pub fn output_texture(&self) -> glow::NativeTexture {
         self.targets.output.texture
+    }
+
+    /// Frees every GL object created by this renderer (render targets, shader
+    /// programs, VAO, and VBO).
+    ///
+    /// # Safety
+    ///
+    /// The GL context this renderer was created against (or a sharing context)
+    /// must be current on the calling thread.
+    pub unsafe fn destroy(self, gl: &glow::Context) {
+        unsafe {
+            self.targets.destroy(gl);
+            gl.delete_program(self.glass.program);
+            gl.delete_program(self.mask.program);
+            gl.delete_program(self.blur.program);
+            gl.delete_vertex_array(self.quad_vao);
+            gl.delete_buffer(self.quad_vbo);
+        }
     }
 
     /// Draws the composited result into whichever framebuffer is currently
@@ -611,20 +691,28 @@ fn surface_frost(surface: &GlassSurface, quality: GlassQuality, reduced_transpar
     }
 }
 
-unsafe fn create_unit_quad(gl: &glow::Context) -> (glow::NativeVertexArray, glow::NativeBuffer) {
+unsafe fn try_create_unit_quad(gl: &glow::Context) -> Result<(glow::NativeVertexArray, glow::NativeBuffer), String> {
     unsafe {
         // (0,0)-(1,0)-(0,1)-(1,1): a_uv doubles as the unit-quad corner; the
         // vertex shader positions the quad via `u_rect`.
         const CORNERS: [f32; 8] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
-        let vao = gl.create_vertex_array().expect("create vertex array");
-        let vbo = gl.create_buffer().expect("create buffer");
+        let vao = gl
+            .create_vertex_array()
+            .map_err(|e| format!("create vertex array: {e}"))?;
+        let vbo = match gl.create_buffer() {
+            Ok(vbo) => vbo,
+            Err(e) => {
+                gl.delete_vertex_array(vao);
+                return Err(format!("create buffer: {e}"));
+            }
+        };
         gl.bind_vertex_array(Some(vao));
         gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytemuck_cast(&CORNERS), glow::STATIC_DRAW);
         gl.enable_vertex_attrib_array(0);
         gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 0, 0);
         gl.bind_vertex_array(None);
-        (vao, vbo)
+        Ok((vao, vbo))
     }
 }
 

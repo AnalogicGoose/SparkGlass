@@ -1,0 +1,168 @@
+name: CI
+
+on:
+    push:
+        branches: [main, develop, experimental]
+    pull_request:
+    schedule:
+        - cron: "17 4 * * 1"
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    IS_CACHE_WRITER: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+jobs:
+    guard:
+        name: Decide what to build
+        runs-on: ubuntu-latest
+        outputs:
+            run_code: ${{ steps.paths.outputs.run_code }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: See which parts of the tree changed
+              id: paths
+              env:
+                  PUSH_BEFORE: ${{ github.event.before }}
+                  PR_BASE: ${{ github.event.pull_request.base.sha }}
+              run: |
+                  set -euo pipefail
+                  EVENT="${{ github.event_name }}"
+                  if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+                      echo "run_code=true" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  BEFORE="$PUSH_BEFORE"
+                  if [ "$EVENT" = "pull_request" ]; then
+                      BEFORE=""
+                      if [ "$(git rev-parse --verify HEAD^1 2>/dev/null)" = "$PR_BASE" ]; then
+                          BEFORE="$PR_BASE"
+                      fi
+                  fi
+                  if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+                      echo "run_code=true" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  RUN_CODE=false
+                  while IFS= read -r -d '' FILE; do
+                      case "$FILE" in
+                          docs/*) continue ;;
+                      esac
+                      if [[ "$FILE" != */* && "$FILE" == *.md ]]; then
+                          continue
+                      fi
+                      RUN_CODE=true
+                      break
+                  done < <(git diff --name-only --no-renames -z "$BEFORE" HEAD)
+                  echo "run_code=$RUN_CODE" >> "$GITHUB_OUTPUT"
+
+    rust-matrix:
+        name: Rust (${{ matrix.os }})
+        needs: guard
+        if: needs.guard.outputs.run_code == 'true'
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, macos-latest, windows-latest]
+        runs-on: ${{ matrix.os }}
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ env.IS_CACHE_WRITER }}
+
+            - name: Install Linux GTK4 dev headers for dev-dependencies
+              if: matrix.os == 'ubuntu-latest'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y libgtk-4-dev
+
+            - name: Pure CPU scene model + presets (--no-default-features)
+              run: |
+                  set -euo pipefail
+                  cargo test --lib --no-default-features
+                  if cargo tree --edges normal --no-default-features | grep -qE '^(├──|└──) (glow|macroquad|image|gtk4|winit|glutin) '; then
+                      echo "ERROR: --no-default-features pulled unwanted dependencies"
+                      exit 1
+                  fi
+
+            - name: Default GL library (glam + glow only)
+              run: |
+                  set -euo pipefail
+                  cargo test --lib
+                  if cargo tree --edges normal | grep -qE '^(├──|└──) (macroquad|image|gtk4|winit|glutin) '; then
+                      echo "ERROR: default features pulled unwanted dependencies"
+                      exit 1
+                  fi
+                  cargo build --all-targets
+
+            - name: C ABI feature (--features ffi)
+              run: |
+                  set -euo pipefail
+                  cargo test --lib --features ffi
+                  cargo build --release --lib --features ffi
+
+    linux-c-abi:
+        name: Linux C ABI & Test Windows
+        needs: guard
+        if: needs.guard.outputs.run_code == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ env.IS_CACHE_WRITER }}
+
+            - name: Install Linux GL / GTK4 / Xvfb dependencies
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y \
+                      libegl-dev \
+                      libgles-dev \
+                      libgtk-4-dev \
+                      libasound2-dev \
+                      libx11-dev \
+                      libxi-dev \
+                      libgl-dev \
+                      libgl1-mesa-dri \
+                      xvfb
+
+            - name: Build and run pure-C ABI smoke test (c_smoke/main.c)
+              run: |
+                  set -euo pipefail
+                  cargo build --lib --features ffi
+                  gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
+                      -Ltarget/debug -lspark_glass -Wl,-rpath,"$(pwd)/target/debug" \
+                      -o /tmp/spark_glass_c_smoke
+                  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/spark_glass_c_smoke | tee /tmp/c_smoke.log
+                  grep -q "All checks passed" /tmp/c_smoke.log
+
+            - name: Build all test windows and run full feature tests
+              run: |
+                  set -euo pipefail
+                  cargo build --all-targets --features test-features
+                  cargo test --lib --all-features
+
+    package:
+        name: Cargo package verification
+        needs: guard
+        if: needs.guard.outputs.run_code == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ env.IS_CACHE_WRITER }}
+            - run: cargo package

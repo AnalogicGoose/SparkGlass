@@ -18,7 +18,7 @@
 //! (gitignored — these are exploratory, not golden references; nothing
 //! here is "correct" until a human says so).
 //!
-//! Run with: `cargo run --example parameter_sweep`
+//! Run with: `cargo run --example parameter_sweep --features test-features`
 
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::path::Path;

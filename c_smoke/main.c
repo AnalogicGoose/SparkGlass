@@ -8,7 +8,7 @@
  * build the library itself.
  *
  * Build & run (from the repository root):
- *   cargo build --lib
+ *   cargo build --lib --features ffi
  *   gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
  *       -L$(cargo metadata --no-deps --format-version 1 | python3 -c \
  *           'import json,sys;print(json.load(sys.stdin)["target_directory"])')/debug \

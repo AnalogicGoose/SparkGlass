@@ -2,23 +2,84 @@
 name = "spark_glass"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
 description = "SparkGlass — an Analogic Goose GPU visual-material engine that reproduces Apple's Liquid Glass"
 license = "MIT"
 authors = ["Analogic Goose"]
 repository = "https://github.com/AnalogicGoose/SparkGlass"
+readme = "README.md"
+keywords = ["graphics", "opengl", "glass", "shader", "ui"]
+categories = ["graphics", "rendering"]
+exclude = [
+    ".github/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "c_smoke/",
+    "docs/",
+    "platform/",
+    "scripts/",
+    "tests/",
+]
 
 [lib]
-# rlib for the binary/examples, cdylib so an external C/C++ host can actually
-# link against it (see c_smoke/ for a real, non-Rust consumer of src/ffi/).
+# rlib for Rust Cargo consumers and examples, cdylib so an external C/C++ host
+# can link against it (see c_smoke/ for a non-Rust consumer of src/ffi/).
 crate-type = ["rlib", "cdylib"]
 
+[[bin]]
+name = "spark_glass"
+path = "src/main.rs"
+required-features = ["test-features"]
+
+[[example]]
+name = "sandbox"
+required-features = ["test-features"]
+
+[[example]]
+name = "ffi_smoke"
+required-features = ["test-features"]
+
+[[example]]
+name = "gtk_glarea"
+required-features = ["test-features"]
+
+[[example]]
+name = "gtk_glarea_overlay"
+required-features = ["test-features"]
+
+[[example]]
+name = "visual_regression"
+required-features = ["test-features"]
+
+[[example]]
+name = "parameter_sweep"
+required-features = ["test-features"]
+
+[features]
+# Default Cargo consumers get only the production library: semantic scene
+# model, Goosic presets, and windowless OpenGL/GLES renderer (`glam` + `glow`).
+default = ["gl"]
+# Windowless OpenGL / OpenGL ES renderer (`spark_glass::backend::gl`).
+# Disable with `default-features = false` for the pure CPU scene model + presets (`glam` only).
+gl = ["dep:glow"]
+# C-compatible ABI (`spark_glass::ffi`, `include/spark_glass.h`, `sg_*` exports)
+# for non-Rust hosts (C/C++, WinUI 3 / ANGLE, etc.).
+ffi = ["gl"]
+# Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`).
+reference = ["dep:macroquad", "dep:image"]
+# Opt-in developer test windows and calibration tools (`gtk_glarea`,
+# `gtk_glarea_overlay`, `sandbox`, `ffi_smoke`, `spark_glass` Macroquad tuner,
+# `visual_regression`, and `parameter_sweep`). Never enabled by default.
+test-features = ["gl", "ffi", "reference"]
+
 [dependencies]
-macroquad = "0.4.16"
-image = "0.24"
 glam = "0.27"
-glow = "0.14"
+glow = { version = "0.14", optional = true }
+macroquad = { version = "0.4.16", optional = true }
+image = { version = "0.24", optional = true }
 
 [dev-dependencies]
+image = "0.24"
 winit = "0.30"
 glutin = "0.32"
 glutin-winit = "0.5"
@@ -30,8 +91,7 @@ libloading = "0.8"
 # + system GTK dev headers that aren't guaranteed present on Windows, and
 # there's no reason to try to make them exist: nothing here claims
 # GTK4-on-Windows support. Scoping this to Linux means a Windows build of
-# this crate (Phase 6, currently paused — see
-# docs/SparkGlass_IMPLEMENTATION_STATUS.md) doesn't need it at all,
-# instead of failing on a dependency it was never going to use.
+# this crate doesn't need it at all, instead of failing on a dependency it
+# was never going to use.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 gtk4 = "0.11.4"

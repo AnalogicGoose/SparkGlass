@@ -18,6 +18,22 @@ show through near the boundary). Phase 6 (Windows) is paused, not done.
 Phase 8.5/8.8's knobs work but ship at `0` on every preset. Phase 9.2/9.4
 and Phase 7 haven't been started at all.
 
+**Latest sync (GoosicReborn `platform/linux` -> SparkGlass crate):** The
+production fixes from GoosicReborn (`layer_outline` non-stacking ring burn,
+GLSL 1.50 desktop GL core translation, `GlGlassRenderer::destroy` + `sg_destroy`,
+and `GlGlassRenderer::try_new` / `GlTarget::try_new`) and Goosic's 12
+`GlassPreset`s are now upstreamed. `spark_glass` uses `default = ["gl"]`
+(`glam` + `glow` only), with `ffi`, `reference`, and `test-features` opt-in
+(all test windows/examples require `--features test-features`) and
+`--no-default-features` pulling only `glam`. All test windows (`sandbox`,
+`ffi_smoke`, `gtk_glarea`, `gtk_glarea_overlay`, `src/main.rs`) now showcase
+Goosic presets (`ShowcaseScene::GoosicShell`) and Goosic's monochrome glass UI
+(`examples/common/goosic_gtk.css`), `scripts/verify_backends.sh` passes 6/6,
+`cargo package --allow-dirty` passes, and `scripts/visual_regression.sh` reports 8 golden diffs (`0.1017%`–`0.3281%`
+RMSE) from the `layer_outline` change — run `scripts/visual_regression.sh --update`
+once a human confirms the new outline look in `tests/visual_regression/diffs/`.
+Branching follows `docs/BRANCHING.md` (`main`, `develop`, `experimental`).
+
 ## Where things actually stand
 
 Read `docs/SparkGlass_IMPLEMENTATION_STATUS.md` first — it's the living

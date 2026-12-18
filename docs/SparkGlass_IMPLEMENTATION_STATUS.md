@@ -882,3 +882,37 @@ remain unresolved.
   `gnome-screenshot`, etc.). This opens real windows and takes real
   screenshots of whatever is on screen — confirm with whoever owns the
   machine before doing this on a shared or actively-used display.
+
+---
+
+## GoosicReborn Upstream Sync + Cargo Library Packaging
+
+Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/goosic-linux/src/spark_glass/`) have been upstreamed into `spark_glass`, and the crate is now packaged as a lean Cargo library dependency:
+
+- **Non-stacking outline ring burn (`src/glass.frag`)**: `layer_outline()` now unions `ring_all`, `ring_left`, and `ring_right` with `max(...)` and burns once where they overlap, avoiding double-darkened capsule/button sides.
+- **Desktop GL Core GLSL 1.50 restatement (`src/backend/gl/shader.rs`)**: `compile_stage()` keeps GLSL ES 1.00 verbatim on embedded GLES contexts and translates it to `#version 150` (`in`/`out`, `texture`, `out vec4 spark_glass_frag_color`) on desktop OpenGL Core contexts such as GDK on Linux.
+- **Explicit GPU teardown & fallible initialization (`src/backend/gl/target.rs`, `src/backend/gl/renderer.rs`, `src/ffi/context.rs`, `include/spark_glass.h`)**:
+  - `GlTarget::try_new` preserves the host's currently bound `DRAW_FRAMEBUFFER_BINDING` and cleans up partially created GL objects on failure.
+  - `GlGlassRenderer::try_new` returns `Result<Self, String>` and `GlGlassRenderer::destroy(self, gl)` deletes all render targets, shader programs, VAO, and VBO.
+  - `sg_create` uses `GlGlassRenderer::try_new` and `sg_destroy` calls `renderer.destroy(&gl)`.
+- **Lean Cargo crate structure (`Cargo.toml`, `src/lib.rs`, `src/backend/mod.rs`)**:
+  - `default = ["gl"]` pulls only `glam` and `glow` (no Macroquad, `image`, windowing, or global `#[no_mangle]` C ABI symbols).
+  - `--no-default-features` pulls only `glam` (pure CPU semantic scene model + Goosic `GlassPreset`s).
+  - `ffi` (`--features ffi`) enables `spark_glass::ffi` (`sg_*` C ABI exports); `reference` (`--features reference`) enables `macroquad` + `image`; `test-features` (`--features test-features`, enabling `gl` + `ffi` + `reference`) unlocks all interactive test windows and calibration examples (`gtk_glarea`, `gtk_glarea_overlay`, `sandbox`, `ffi_smoke`, `spark_glass`, `visual_regression`, `parameter_sweep`).
+  - `exclude` omits `tests/`, `docs/`, `c_smoke/`, `platform/`, `scripts/`, `AGENTS.md`, and `CLAUDE.md` from `cargo package` (37 files, 4.0 MiB unpacked / 3.7 MiB compressed).
+  - `src/lib.rs` re-exports `glam`, `glow` (with `gl`), `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8`, and the `glass` vocabulary including `GlassPreset`, `preset_with_tint`, `toward_tinted`, `CLEAR_FROST_FACTOR`, and `CLEAR_TINT_FACTOR`.
+- **GoosicReborn presets & Goosic-styled test windows (`src/glass.rs`, `examples/common/mod.rs`, `examples/common/goosic_gtk.css`, `examples/`, `src/main.rs`)**:
+  - Added `GlassPreset` (Goosic's 12 production glass archetypes: `Sidebar`, `SidebarOverlay`, `SidePanel`, `PlayerPill`, `PlayerStacked`, `SearchPill`, `SegmentedPill`, `Capsule`, `Circle`, `ClearCapsule`, `ClearCircle`, `Card`), `preset_with_tint`, and `toward_tinted`.
+  - Revamped `examples/gtk_glarea.rs` and `examples/gtk_glarea_overlay.rs` with Goosic's monochrome neutral palette (`#f6f6f9` on dark glass, `#1d1d24` on light glass, zero colour accent), borderless transparent controls seated directly inside each SparkGlass surface, slim sliders, segmented pills, and clear full-player chrome (`examples/common/goosic_gtk.css`, verified zero GTK CSS warnings).
+  - Revamped `examples/sandbox.rs`, `examples/ffi_smoke.rs`, and `src/main.rs` around `ShowcaseScene::GoosicShell` and Goosic's 5 production profiles, with `src/main.rs`'s config panel docked on the right using `GlassPreset::Card`.
+- **Branching model (`docs/BRANCHING.md`, `AGENTS.md`)**:
+  - Adopted GoosicReborn's three-trunk branching model: `main` (release/deployment only), `develop` (production integration trunk), and `experimental` (R&D playground).
+
+**Verified:**
+- `cargo test -p spark_glass --lib`: 18 passed (`--no-default-features`); 22 passed (`default`, `--features ffi`, `--all-features`).
+- `cargo build -p spark_glass --all-targets` and `--all-targets --all-features`: clean, 0 warnings.
+- `cargo tree -p spark_glass --edges normal --no-default-features`: only `glam v0.27.0`; default: only `glam v0.27.0` and `glow v0.14.2`.
+- `cargo package -p spark_glass --allow-dirty`: packaged and built standalone cleanly.
+- External Cargo consumer smoke test (`--no-default-features`, default `gl`, `--features ffi`): compiles cleanly.
+- `bash scripts/verify_backends.sh`: 6 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte on `GoosicShell`; `c_smoke` passed all checks including `sg_destroy`).
+- `bash scripts/visual_regression.sh`: 1 passed (`pill_only_bg1.png` at 0.0363% RMSE), 8 failed (`0.1017%`–`0.3281%` RMSE, diffs in `tests/visual_regression/diffs/`) due to the intentional `layer_outline` ring-burn change; goldens were **not** auto-updated pending human visual confirmation.
