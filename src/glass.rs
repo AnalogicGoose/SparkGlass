@@ -452,6 +452,37 @@ pub const CLEAR_FROST_FACTOR: f32 = 0.4;
 /// kept so the backdrop's color shows through.
 pub const CLEAR_TINT_FACTOR: f32 = 0.15;
 
+/// Gray level (`0.0..=1.0`) that Apple's dark Liquid Glass shows over a flat
+/// `#1E1E1E` backdrop at the clear end of the tint range (`#3C3C3C`), measured
+/// from macOS captures of a dark player bar on 2026-12-19.
+pub const APPLE_DARK_FILL_CLEAR: f32 = 60.0 / 255.0;
+
+/// Gray level Apple's dark Liquid Glass shows over the same backdrop when
+/// fully tinted (`#2E2E2E`).
+pub const APPLE_DARK_FILL_TINTED: f32 = 46.0 / 255.0;
+
+/// Backdrop the Apple dark fill was measured over (`#1E1E1E`).
+pub const APPLE_DARK_REFERENCE_BACKDROP: f32 = 30.0 / 255.0;
+
+/// Luminosity level for `glass.frag`'s dark tint (`u_dark_level`) at a given
+/// `tint_opacity`, so that over [`APPLE_DARK_REFERENCE_BACKDROP`] the glass
+/// reads as [`APPLE_DARK_FILL_CLEAR`] at the clear end ([`CLEAR_TINT_FACTOR`])
+/// and [`APPLE_DARK_FILL_TINTED`] at `1.0`, moving linearly in between.
+///
+/// The shader keeps Figma's Dark recipe (two Luminosity fills at
+/// `0.5 * tint_opacity`, then a Lighten at `tint_opacity`), which over a
+/// backdrop darker than the level gives
+/// `level + (backdrop - level) * (1 - t / 2)^2 * (1 - t)`. This inverts that
+/// for the measured target. Below the clear end the clear-end level is kept,
+/// so the veil fades out with `tint_opacity` instead of brightening.
+pub fn dark_tint_level(tint_opacity: f32) -> f32 {
+    let t = tint_opacity.clamp(CLEAR_TINT_FACTOR, 1.0);
+    let along = (t - CLEAR_TINT_FACTOR) / (1.0 - CLEAR_TINT_FACTOR);
+    let target = APPLE_DARK_FILL_CLEAR + (APPLE_DARK_FILL_TINTED - APPLE_DARK_FILL_CLEAR) * along;
+    let keep = (1.0 - t * 0.5).powi(2) * (1.0 - t);
+    ((target - APPLE_DARK_REFERENCE_BACKDROP * keep) / (1.0 - keep)).clamp(0.0, 1.0)
+}
+
 /// Interpolates from `clear` (at `tint = 0.0`) to `tinted` (at `tint = 1.0`),
 /// clamping `tint` to `0.0..=1.0`.
 pub fn toward_tinted(tint: f32, clear: f32, tinted: f32) -> f32 {
@@ -835,6 +866,35 @@ mod tests {
         assert!(scene.merge_partner(&scene.surfaces[0]).is_none());
         let (partner, _) = scene.merge_partner(&scene.surfaces[1]).expect("id 1 is close");
         assert_eq!(partner.id, 1);
+    }
+
+    /// Mirrors `glass.frag`'s `tint_dark` for a gray backdrop darker than the level.
+    fn shade_dark(backdrop: f32, t: f32) -> f32 {
+        let level = dark_tint_level(t);
+        let keep = (1.0 - t * 0.5).powi(2) * (1.0 - t);
+        level + (backdrop - level) * keep
+    }
+
+    #[test]
+    fn dark_tint_level_hits_apple_captures() {
+        let backdrop = APPLE_DARK_REFERENCE_BACKDROP;
+        let clear = shade_dark(backdrop, CLEAR_TINT_FACTOR) * 255.0;
+        let mid = shade_dark(backdrop, (CLEAR_TINT_FACTOR + 1.0) * 0.5) * 255.0;
+        let tinted = shade_dark(backdrop, 1.0) * 255.0;
+        assert!((clear - 60.0).abs() < 0.01, "clear {clear}");
+        assert!((mid - 53.0).abs() < 0.01, "mid {mid}");
+        assert!((tinted - 46.0).abs() < 0.01, "tinted {tinted}");
+    }
+
+    #[test]
+    fn dark_tint_level_stays_in_range_and_holds_below_clear_end() {
+        for i in 0..=100 {
+            let level = dark_tint_level(i as f32 / 100.0);
+            assert!((0.0..=1.0).contains(&level));
+        }
+        assert_eq!(dark_tint_level(0.0), dark_tint_level(CLEAR_TINT_FACTOR));
+        assert_eq!(dark_tint_level(2.0), dark_tint_level(1.0));
+        assert!(dark_tint_level(CLEAR_TINT_FACTOR) > dark_tint_level(1.0));
     }
 
     #[test]

@@ -914,3 +914,21 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
 - External Cargo consumer smoke test (`--no-default-features`, default `gl`, `--features ffi`): compiles cleanly.
 - `bash scripts/verify_backends.sh`: 6 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte on `GoosicShell`; `c_smoke` passed all checks including `sg_destroy`).
 - `bash scripts/visual_regression.sh`: 1 passed (`pill_only_bg1.png` at 0.0363% RMSE), 8 failed (`0.1017%`–`0.3281%` RMSE, diffs in `tests/visual_regression/diffs/`) due to the intentional `layer_outline` ring-burn change; goldens were **not** auto-updated pending human visual confirmation.
+
+## Apple dark glass calibration (2026-12-19)
+
+Measured from three macOS captures of a dark-mode player bar (2x, a 63 pt capsule over a flat `#1E1E1E` backdrop) at the clear, middle and tinted ends of Goosic's tint control:
+
+| | Clear | Middle | Tinted |
+|---|---|---|---|
+| Interior gray | `#3C3C3C` (60) | `#3C3C3C` (60) | `#2E2E2E` (46) |
+| Top and bottom rim, added to the interior | +61, +35, +12, +9, +7, +5, +4, +3, +3, +2, +2, +1 (about 7 pt, same at every tint) | same | same |
+| Sides | 1 px darker than the backdrop, then 1 px lighter | same | same |
+| Shadow below / above | about -4 / -1 to -2 levels | same | same |
+
+What changed:
+
+- **Dark fill (`src/glass.frag`, `glass::dark_tint_level`)**: the Dark tint keeps Figma's recipe (two Luminosity fills, one Lighten) but its gray is now the new `u_dark_level` uniform instead of a fixed `#1A1A1A`. `dark_tint_level(tint_opacity)` picks the level so the glass reads 60 at the clear end and 46 fully tinted over the reference backdrop, linear in between (so 53 at the slider's middle). The GL backend and the Macroquad reference both set it from `tint_opacity`, so the C ABI is unchanged and backends stay byte-identical to each other. Before, dark glass came out darker than its backdrop (about 27 over 30).
+- **Dark shadow**: `DARK_SHADOW_OPACITY` 0.45 to 0.20 (same 0 18 48 geometry). That gives the measured -4 levels below the shape.
+- Not changed yet: Apple's rim is symmetric and brighter (about +61 at the edge, top and bottom) where SparkGlass has a lit top edge, a bottom specular band and a dark outline ring above and below. Matching it is a shader change that also touches light mode, so it is left for a follow-up.
+- Only one backdrop was measured. How the new level looks over bright or colorful art still needs a visual check, and the visual-regression goldens for dark scenes need regenerating after that sign-off.

@@ -98,6 +98,7 @@ impl MacroquadGlassRenderer {
                     UniformDesc::new("u_tint_mode", UniformType::Float1),
                     UniformDesc::new("u_tint", UniformType::Float1),
                     UniformDesc::new("u_shadow", UniformType::Float1),
+                    UniformDesc::new("u_dark_level", UniformType::Float1),
                     UniformDesc::new("u_saturation", UniformType::Float1),
                     UniformDesc::new("u_brightness", UniformType::Float1),
                     UniformDesc::new("u_contrast", UniformType::Float1),
@@ -270,6 +271,10 @@ impl MacroquadGlassRenderer {
             .set_uniform("u_tint", surface.material.tint_opacity);
         self.glass
             .set_uniform("u_shadow", surface.lighting.shadow_strength);
+        self.glass.set_uniform(
+            "u_dark_level",
+            crate::glass::dark_tint_level(surface.material.tint_opacity),
+        );
         self.glass
             .set_uniform("u_saturation", surface.material.saturation);
         self.glass

@@ -64,6 +64,7 @@ struct GlassProgram {
     tint_mode: Loc,
     tint: Loc,
     shadow: Loc,
+    dark_level: Loc,
     saturation: Loc,
     brightness: Loc,
     contrast: Loc,
@@ -103,6 +104,7 @@ impl GlassProgram {
                 tint_mode: loc(gl, program, "u_tint_mode"),
                 tint: loc(gl, program, "u_tint"),
                 shadow: loc(gl, program, "u_shadow"),
+                dark_level: loc(gl, program, "u_dark_level"),
                 saturation: loc(gl, program, "u_saturation"),
                 brightness: loc(gl, program, "u_brightness"),
                 contrast: loc(gl, program, "u_contrast"),
@@ -540,6 +542,10 @@ impl GlGlassRenderer {
             );
             gl.uniform_1_f32(self.glass.tint.as_ref(), surface.material.tint_opacity);
             gl.uniform_1_f32(self.glass.shadow.as_ref(), surface.lighting.shadow_strength);
+            gl.uniform_1_f32(
+                self.glass.dark_level.as_ref(),
+                crate::glass::dark_tint_level(surface.material.tint_opacity),
+            );
             gl.uniform_1_f32(self.glass.saturation.as_ref(), surface.material.saturation);
             gl.uniform_1_f32(self.glass.brightness.as_ref(), surface.material.brightness);
             gl.uniform_1_f32(self.glass.contrast.as_ref(), surface.material.contrast);

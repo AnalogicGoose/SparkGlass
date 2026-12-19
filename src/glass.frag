@@ -36,6 +36,9 @@ uniform float u_splay;           // 0..1: cuánto se abre el brillo hacia dentro
 uniform float u_tint_mode; // 0 = tinte blanco (Liquid Glass Light), 1 = negro (Dark)
 uniform float u_tint;      // multiplica la opacidad de los rellenos del tinte (1 = Figma)
 uniform float u_shadow;    // multiplica la opacidad de la sombra (1 = Figma)
+// Nivel de luminosidad del tinte oscuro, de glass::dark_tint_level(u_tint).
+// Figma usaba #1A1A1A fijo; este nivel calibra el relleno a las capturas de Apple.
+uniform float u_dark_level;
 
 // Phase 8.5/8.8 (docs/SparkGlass_ROADMAP.md): color grade + adaptive knobs.
 // All four are no-ops at their `preset()` defaults (1, 0, 1, 0, 0), so a
@@ -72,9 +75,10 @@ const vec3 INTERACTION_GLOW_COLOR = vec3(1.0, 0.98, 0.9); // warm white — read
 // Valores fijos del diseño de Figma. Los que cambian entre la variante clara
 // ("Regular") y la oscura ("Dark") van en pares LIGHT / DARK.
 const vec3 LIGHT_TINT_DARKEN_COLOR = vec3(0.749); // #BFBFBF
-const vec3 DARK_TINT_COLOR = vec3(0.102);         // #1A1A1A
 const float LIGHT_SHADOW_OPACITY = 0.25;
-const float DARK_SHADOW_OPACITY = 0.45;
+// Figma's Dark shadow is 45%; Apple's dark glass casts about 0.44x that
+// (measured 2026-12-19 from macOS captures), so 0.20.
+const float DARK_SHADOW_OPACITY = 0.20;
 const float LIGHT_SHADOW_OFFSET = 8.0;
 const float DARK_SHADOW_OFFSET = 18.0;
 const float SHADOW_SIGMA = 24.0; // blur 48
@@ -181,7 +185,8 @@ vec3 sample_dispersed(sampler2D tex, vec2 px, vec2 offset) {
 // Capa 1: "Fill + Shadow"
 // ---------------------------------------------------------------------------
 
-// Sombra proyectada (clara: 0 8 48 al 25%; oscura: 0 18 48 al 45%). Como en Figma
+// Sombra proyectada (clara: 0 8 48 al 25%; oscura: 0 18 48 al 20%, Figma pedía 45%
+// pero Apple la dibuja más suave). Como en Figma
 // ("show behind node" desactivado) solo se ve fuera de la forma.
 float layer_shadow(vec2 p, vec2 half_size, float coverage) {
     vec2 offset = vec2(0.0, mix(LIGHT_SHADOW_OFFSET, DARK_SHADOW_OFFSET, u_tint_mode));
@@ -232,13 +237,14 @@ vec3 tint_light(vec3 col) {
     return col;
 }
 
-// Tinte negro ("Dark"): dos rellenos #1A1A1A al 50% en Luminosity y uno al 100%
-// en Lighten. El fondo conserva su color pero con la luminancia de #1A1A1A.
+// Tinte oscuro ("Dark"): la receta de Figma, dos rellenos al 50% en Luminosity y
+// uno al 100% en Lighten, con el gris en u_dark_level en vez de #1A1A1A fijo.
+// El fondo conserva su color pero con esa luminancia.
 vec3 tint_dark(vec3 col) {
-    float lum = DARK_TINT_COLOR.r;
+    float lum = u_dark_level;
     col = mix(col, set_luminosity(col, lum), 0.5 * u_tint);
     col = mix(col, set_luminosity(col, lum), 0.5 * u_tint);
-    col = mix(col, max(col, DARK_TINT_COLOR), u_tint);
+    col = mix(col, max(col, vec3(lum)), u_tint);
     return col;
 }
 
