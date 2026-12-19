@@ -479,7 +479,7 @@ pub fn preset_with_tint(
     (material, optics, lighting)
 }
 
-/// GoosicReborn's 12 production glass surface archetypes.
+/// GoosicReborn's 13 production glass surface archetypes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GlassPreset {
     /// Flush full-height docked sidebar.
@@ -507,10 +507,16 @@ pub enum GlassPreset {
     ClearCircle,
     /// Rounded glass card (Find bar, inline notices, settings card).
     Card,
+    /// A menu or pop-up list in its own pop-up surface, as macOS draws its menus: rounded
+    /// glass with a 12 px continuous corner. It draws no shadow of its own, because a host
+    /// usually sizes the pop-up surface by the shadow it draws around it; see
+    /// [`crate::menu::MenuStyle::shadows`]. Row, separator and selection-highlight tokens
+    /// for the menu's contents live in [`crate::menu`].
+    Menu,
 }
 
 impl GlassPreset {
-    pub const ALL: [GlassPreset; 12] = [
+    pub const ALL: [GlassPreset; 13] = [
         Self::Sidebar,
         Self::SidebarOverlay,
         Self::SidePanel,
@@ -523,6 +529,7 @@ impl GlassPreset {
         Self::ClearCapsule,
         Self::ClearCircle,
         Self::Card,
+        Self::Menu,
     ];
 
     pub fn label(self) -> &'static str {
@@ -539,6 +546,7 @@ impl GlassPreset {
             Self::ClearCapsule => "Clear Capsule",
             Self::ClearCircle => "Clear Circle",
             Self::Card => "Card",
+            Self::Menu => "Menu",
         }
     }
 
@@ -558,6 +566,7 @@ impl GlassPreset {
             Self::Sidebar | Self::SidebarOverlay | Self::SidePanel => 0.0,
             Self::PlayerStacked => (26.0 * scale).min(height * 0.5),
             Self::Card => (14.0 * scale).min(height * 0.5),
+            Self::Menu => (12.0 * scale).min(height * 0.5),
             Self::PlayerPill
             | Self::SearchPill
             | Self::SegmentedPill
@@ -568,12 +577,12 @@ impl GlassPreset {
         }
     }
 
-    /// Continuous-corner smoothing: only cards and stacked player keep the iOS
-    /// squircle (`0.6`), because on capsules and circles it flattens round ends
-    /// into cut edges.
+    /// Continuous-corner smoothing: only cards, menus and stacked player keep the
+    /// iOS squircle (`0.6`), because on capsules and circles it flattens round
+    /// ends into cut edges.
     pub fn corner_smoothing(self) -> f32 {
         match self {
-            Self::PlayerStacked | Self::Card => 0.6,
+            Self::PlayerStacked | Self::Card | Self::Menu => 0.6,
             _ => 0.0,
         }
     }
@@ -584,10 +593,16 @@ impl GlassPreset {
         dark_mode && !matches!(self, Self::ClearCapsule | Self::ClearCircle)
     }
 
-    /// Docked panels and clear full-player controls omit drop shadows.
+    /// Docked panels and clear full-player controls omit drop shadows. Menus
+    /// omit SparkGlass's shadow too: the host draws one around the pop-up
+    /// surface instead (see [`crate::menu::MenuStyle::shadows`]).
     pub fn shadow_strength(self) -> f32 {
         match self {
-            Self::Sidebar | Self::SidePanel | Self::ClearCapsule | Self::ClearCircle => 0.0,
+            Self::Sidebar
+            | Self::SidePanel
+            | Self::ClearCapsule
+            | Self::ClearCircle
+            | Self::Menu => 0.0,
             _ => 1.0,
         }
     }
@@ -898,6 +913,13 @@ mod tests {
         let pill = GlassPreset::PlayerPill.build_surface(3, Vec2::ZERO, vec2(400.0, 68.0), true, 1.0, 1.0);
         assert_eq!(pill.geometry.smoothing(), 0.0);
         assert_eq!(pill.geometry.radius(), 34.0);
+
+        let menu = GlassPreset::Menu.build_surface(5, Vec2::ZERO, vec2(220.0, 180.0), true, 1.0, 2.0);
+        assert_eq!(menu.geometry.smoothing(), 0.6);
+        assert_eq!(menu.geometry.radius(), 24.0);
+        assert_eq!(menu.lighting.shadow_strength, 0.0);
+        assert_eq!(menu.style, GlassStyle::Regular);
+        assert!(menu.material.dark_tint);
 
         let sidebar = GlassPreset::Sidebar.build_surface(4, Vec2::ZERO, vec2(240.0, 800.0), true, 1.0, 1.0);
         assert_eq!(sidebar.geometry.radius(), 0.0);
