@@ -13,13 +13,42 @@
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
 | 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
-| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0` |
+| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
 | 10 | Performance architecture | Not started (roadmap says this waits until material behavior is correct enough to measure meaningfully) |
 | 11 | Vulkan / future backend investigation | Not started (explicitly not the current target) |
 
 Everything below is either implemented-and-verified or an explicit gap — nothing here is aspirational. If it doesn't have a "Status" note, it hasn't been built.
+
+## macOS frame-size calibration (candidate)
+
+The shared fragment shader blends about 30% refracted detail into Regular
+glass on compact surfaces. The Gaussian radius remains the broad colour
+layer. The shorter dimension interpolates smoothly between the 88px pill
+and 498px panel, using the preset’s 30px optical depth as a scale proxy.
+Custom depth also changes this transition. Clear keeps its own diffusion.
+Both variants reduce refraction on small frames.
+
+A macOS OpenGL C bridge rendered BG 1 at 1280×800. At fixed width,
+central detail decreased at each of six heights (88–498px) in Regular Light
+and Dark. Clear's central samples stayed identical. The equivalent height
+sweep is in `examples/parameter_sweep.rs`. The 22 library tests passed with
+`test-features`. Full regression and backend scripts were blocked locally
+by unavailable EGL and GTK4 respectively. Visual approval is pending.
+No golden images were changed.
+
+Native parity pass (macOS 27.3): the shader's fitted curves assume Regular
+frosts by 28 px and Clear by 4.5 px at 1x, and `preset()` now uses those
+(Thin/Control 4.5, Regular/Navigation 28, `CLEAR_FROST_FACTOR` = 4.5 / 28;
+the demo profiles in `src/main.rs` match). Prominent (40) was not measured
+against native; it keeps its earlier ratio to Regular. What the shader
+models, and the measured error per zone, is in `docs/SparkGlass_HANDOFF.md`
+under "macOS 27.3 native parity". Library tests pass: 18 without default
+features, 22 with the default and `ffi` features. With `--all-targets
+--features test-features` everything builds except the GTK examples (no
+`gtk4` crate here) and the two EGL examples, which type-check but cannot
+link (no EGL on macOS).
 
 ## Work in Progress
 

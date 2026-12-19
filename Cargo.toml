@@ -1,6 +1,6 @@
 [package]
 name = "spark_glass"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Production GPU Liquid Glass material engine in Rust for native desktop apps — powers GoosicReborn."

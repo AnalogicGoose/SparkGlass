@@ -352,7 +352,7 @@ fn blur_source(
     set_target_camera(output);
     blit(source, half);
     material.set_uniform("u_texel", 1.0 / half);
-    material.set_uniform("u_sigma", sigma * 0.5);
+    material.set_uniform("u_sigma", sigma);
     for (source, dest, direction) in [
         (output, scratch, vec2(1.0, 0.0)),
         (scratch, output, vec2(0.0, 1.0)),

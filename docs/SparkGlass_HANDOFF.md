@@ -6,6 +6,121 @@
 > prior session ended and you're continuing cold, or it's still running and
 > this is just the latest checkpoint — check git log to see which.
 
+## macOS 27.3 native parity — checkpoint (branch `feature/macos-liquid-glass-parity`, uncommitted)
+
+Goal: match native SwiftUI `.glassEffect(.regular / .clear)` on macOS 27.3
+pixel for pixel, for a 380×88 control pill and a 640×498 panel, in Regular
+Light, Regular Dark and Clear. The work is in `src/glass.frag`; the
+presets in `src/glass.rs` (and the demo profiles in `src/main.rs`) now use
+the frosts the fits assume: Regular 28 px, Clear 4.5 px
+(`CLEAR_FROST_FACTOR` = 4.5 / 28). Prominent (40) is not measured; it keeps
+its earlier ratio to Regular. Library tests pass (18 / 22 / 22 for
+no-default / default / `ffi`).
+
+What is now modelled, each one measured against native captures before
+being kept:
+
+- **Tint in Display P3.** Native tints in P3-encoded space; the old sRGB
+  tint mis-coloured saturated backdrops. `layer_tint_p3()` holds fitted
+  per-surface curves (pill/panel, Light/Dark, Clear). The Regular curves
+  were refitted together with the adaptive term below, against an
+  untinted render, so flat greys now match within ~0.4 levels.
+- **Adaptive tint (Regular).** Native Regular glass shifts its tint where
+  the frost hides detail: lighter in Light, darker in Dark (a bright patch
+  in a dark scene comes out up to ~14 levels darker in Regular Dark than a
+  flat field of the same brightness). `busy = |luma(soft − blurred)|` at
+  the pixel; the tinted colour moves by `busy·(x + y·tinted)`
+  (`CONTROL_ADAPT_*`, `PANEL_ADAPT_*`). This is always on for Regular and
+  is separate from the host's `adaptive_response` knob. It also restored
+  most of the missing fine detail on photos (flower RegDark high-pass
+  3.25 → 3.41, native 3.59).
+- **Soft detail share.** A lightly softened copy of the backdrop is
+  blended under the frost (`sample_soft`, `*_SOFT_*`).
+- **Rim light** is additive in P3. Regular Light tints it by
+  `1 + 1.8·chroma` of the glass colour. Regular Dark takes its colour from
+  the frosted backdrop `RIM_REFLECT_REACH` (32 px) beyond the edge along
+  the normal, `1 + 1.95·chroma` (a reflection; no sideways offset fits
+  better). Clear uses `clear_rim_gain()`. The angular shape has a
+  broad share that follows the turn of the edge and a narrow share
+  (`facing^133`) that only lights straight runs (`RIM_*_BROAD`,
+  `RIM_NARROW_FALLOFF`), fitted on the caps. Panel corners are still lit
+  differently from native (native keeps some light on the panel's
+  vertical sides; ours has none) — not fixed yet.
+- **Frost bend (Regular controls).** Native displaces the fine detail and
+  the frosted layer differently. Measured separately (high-passed vs
+  low-passed lines), the detail matches our lens to ~1 px, but the frost
+  bends far less: ~40% of the detail's displacement inside, folding
+  outward at the very edge. `FROST_LENS_SCALE` 0.4, `FROST_LENS_EDGE`
+  4 px, `FROST_LENS_FOLD` 0.5 scale the offset used for the blurred
+  sample only. This explained a rim brightness that tracked the luma
+  difference between the backdrop just outside and 32 px inside the edge
+  (Regular Dark edge-row luma rms 10.2 → 5.9). Panels are not changed yet
+  (not measured).
+- **Capsule silhouette.** Native draws the capsule from a flattened path:
+  over the 24 px before each cap the edge is a straight chord, up to
+  0.67 px inside the eased curve. Separating coverage from light on five
+  greys showed the fill follows half that chord (`JOIN_CHORD_DEPTH` 0.5)
+  while the rim light and the outline ring fade with the whole chord
+  (`g_light_scale` carries the ratio into `layer_glass`).
+- **Clipping order.** Native composites the glass over the backdrop
+  before clipping, so a rim light brighter than white still brightens a
+  partly covered edge pixel (fits 5 greys × 3 modes to ~0.5 levels; the
+  clip-first model leaves 4–5). `p3_to_srgb_ext()` converts inside the P3
+  gamut, as native clips there, and carries each channel's overshoot past
+  white; `main()` clamps last.
+- **Continuous corners.** For smoothing 0.6 (the iOS squircle) native's
+  panel corner is Apple's continuous-corner Bézier path, which runs up to
+  0.43 px (0.013 r) outside our superellipse in two humps either side of
+  the diagonal. `corner_fix()` normalises the superellipse distance (its
+  gradient is 13% short on the diagonal, which widened the anti-aliased
+  edge) and adds that gap as a 4-term cosine series; coverage and the
+  ring use it, the light and refraction do not.
+- **Outline ring** (`layer_ring`): a one-pixel stroke just outside the
+  edge with a tent profile, fitted separately for controls and panels
+  against a ring-free render (`RING_*_CONTROL`, `RING_*_PANEL`, light
+  hairline on top/bottom edges in Regular Light).
+- **Clear panel refraction.** Native Clear panels sample up to ~100 px
+  inward at the edge, easing to nothing at the bezel depth with no
+  outward fold; `clear_panel_lens` is fitted to that profile (0.75 px
+  RMS). Regular panels keep the old lens.
+- **Body shading** (Regular controls only, multiplicative): top band,
+  end vignette and a lower-half lift (`BODY_*`).
+- **Drop shadow**: shape offset 16 px down, blurred by σ 33.5 (panel) /
+  5.3 (control); opacity 12.1% / 18.1% (panel Light / Dark), 1.26%
+  (control); none for Clear.
+
+Mean pill error vs native, per zone (levels, 8 backdrops × 3 modes), from
+the start of the first parity session to now: shadow 2.60 → 0.52,
+outline 5.60 → 1.15, rim 6.44 → 2.31, inner 3.29 → 1.54, lens 1.97 →
+1.00, core 1.71 → 0.86, ends 2.96 → 1.31. On the three photos alone the
+pill rim is 3.93 (it was 5.21 before the shoulder, frost-bend and
+clipping-order work). Panel: shadow 2.15 → 0.49, outline 5.77 → 2.21,
+rim 10.55 → 5.57, inner 7.21 → 3.53, lens 3.11 → 2.04, core 1.63 → 1.19.
+
+Known limits:
+
+- **Wide gamut.** On saturated photos native glass produces Display P3
+  colours outside sRGB (25–30% of pill pixels on the flower capture in
+  Light and Clear), from a backdrop that is itself inside sRGB. An 8-bit
+  sRGB output cannot reach them; that alone costs ~3.8 levels there. A P3
+  output path would be a product decision.
+- The rim zone (0–2 px inside) on photos is still the largest pill error
+  (flower RegDark ~7.5 levels, mostly chroma in the first pixel row).
+- Regular Light on the saturated flower capture runs ~5 P3 levels short
+  in red across the pill, even where native's colour is inside sRGB (so
+  not the gamut limit). Other photos and modes are within ~1–2. No single
+  chroma or busy term fixed it without hurting the others.
+- Tried and rejected this round: a contrast-scaled rim gain (superseded by
+  the frost bend), refitted rim angular falloffs for the caps (helped the
+  cap model, worse on the full metric), lighting the edge from the smooth
+  shape instead of the fill.
+
+The calibration tooling (native captures, C bridge, numpy fit scripts) is
+in session scratch space under `/private/tmp/`, which does not survive a
+reboot. `scripts/visual_regression.sh` and `verify_backends.sh` cannot run
+on this Mac (no EGL / GTK4). Goldens are untouched; visual approval of the
+new look is still pending.
+
 ## Work in Progress — read this before claiming anything below is "done"
 
 `docs/SparkGlass_IMPLEMENTATION_STATUS.md` has a "Work in Progress"
