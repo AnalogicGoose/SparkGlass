@@ -632,7 +632,7 @@ impl GlGlassRenderer {
 
             gl.use_program(Some(self.blur.program));
             gl.uniform_2_f32(self.blur.texel.as_ref(), 1.0 / half.x, 1.0 / half.y);
-            gl.uniform_1_f32(self.blur.sigma.as_ref(), sigma * 0.5);
+            gl.uniform_1_f32(self.blur.sigma.as_ref(), sigma);
             gl.uniform_2_f32(self.blur.ndc_size.as_ref(), half.x, half.y);
             gl.uniform_4_f32(self.blur.rect.as_ref(), 0.0, 0.0, half.x, half.y);
 

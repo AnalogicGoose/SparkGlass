@@ -12,7 +12,7 @@ uniform float u_sigma;    // desviación del Gaussiano, en texels de origen
 
 // Muestras a cada lado del centro. Se reparten sobre ±3 sigma, así que la
 // separación entre muestras nunca pasa de ~1 texel dentro del rango del slider.
-const int HALF_TAPS = 32;
+const int HALF_TAPS = 48;
 
 void main() {
     if (u_sigma < 0.05) {

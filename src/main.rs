@@ -77,27 +77,27 @@ const TUNED_PROFILES_PATH: &str = "tests/tuned_profiles.txt";
 const PROFILES: [GlassProfile; 5] = [
     GlassProfile {
         name: "Goosic Tinted Dark",
-        values: [2., 30., 0.2, 16., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
+        values: [2., 30., 0.2, 28., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
         dark: true,
     },
     GlassProfile {
         name: "Goosic Tinted Light",
-        values: [2., 30., 0.2, 16., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
+        values: [2., 30., 0.2, 28., 0.25, 0., 0.2, 1., 1., 0., 0., 0.],
         dark: false,
     },
     GlassProfile {
         name: "Goosic Clear Dark",
-        values: [2., 30., 0.2, 6.4, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
+        values: [2., 30., 0.2, 4.5, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
         dark: true,
     },
     GlassProfile {
         name: "Goosic Clear Light",
-        values: [2., 30., 0.2, 6.4, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
+        values: [2., 30., 0.2, 4.5, 0.25, 0., 0.2, 0.15, 1., 0., 0., 0.],
         dark: false,
     },
     GlassProfile {
         name: "Goosic Full Player Clear",
-        values: [2., 30., 0.2, 6., 0.25, 0., 0.2, 0.15, 0., 0., 0., 0.],
+        values: [2., 30., 0.2, 4.5, 0.25, 0., 0.2, 0.15, 0., 0., 0., 0.],
         dark: false,
     },
 ];

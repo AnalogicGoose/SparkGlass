@@ -404,18 +404,19 @@ impl GlassScene {
 /// Sane semantic defaults. Product code should choose these rather than pass
 /// shader constants around.
 ///
-/// Frost/tint are bucketed by size class, matching the Figma reference's own
-/// `Frost - Regular` (6, small pill-sized controls) vs `Frost - Large` (16,
-/// full panels) split — see `docs/references/figma-liquid-glass/README.md`.
+/// Frost/tint are calibrated against macOS 27.3 `.glassEffect()` captures at
+/// 1x: Regular frosts by 28 px and Clear (the 0.15 tint) by 4.5 px, the values
+/// the shader's fitted curves assume. Prominent has no native counterpart that
+/// was measured; it keeps its earlier ratio to Regular.
 /// `refraction_strength`/`depth`/`dispersion`/lighting stay flat across
 /// styles below because that also matches the reference: those values were
 /// identical across every instance checked there, regardless of size or
 /// light/dark variant.
 pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics, GlassLighting) {
     let (frost_radius, tint_opacity) = match style {
-        GlassStyle::Thin | GlassStyle::Control => (6.0, 0.15),
-        GlassStyle::Regular | GlassStyle::Navigation => (16.0, 1.0),
-        GlassStyle::Prominent => (22.0, 1.0),
+        GlassStyle::Thin | GlassStyle::Control => (4.5, 0.15),
+        GlassStyle::Regular | GlassStyle::Navigation => (28.0, 1.0),
+        GlassStyle::Prominent => (40.0, 1.0),
     };
     (
         GlassMaterial {
@@ -445,8 +446,9 @@ pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics
 }
 
 /// At the clear end of Goosic's Liquid Glass slider, the share of frost radius
-/// kept so foreground text remains legible.
-pub const CLEAR_FROST_FACTOR: f32 = 0.4;
+/// kept to match macOS 27.3 `.glassEffect(.clear)`, which frosts by 4.5 px at
+/// 1x where Regular frosts by 28 px.
+pub const CLEAR_FROST_FACTOR: f32 = 4.5 / 28.0;
 
 /// At the clear end of Goosic's Liquid Glass slider, the share of tint fill
 /// kept so the backdrop's color shows through.
@@ -642,7 +644,7 @@ mod tests {
     #[test]
     fn thin_preset_preserves_the_clear_material_values() {
         let (material, optics, lighting) = preset(GlassStyle::Thin, false);
-        assert_eq!(material.frost_radius, 6.0);
+        assert_eq!(material.frost_radius, 4.5);
         assert_eq!(material.tint_opacity, 0.15);
         assert_eq!(optics.refraction_strength, 2.0);
         assert_eq!(lighting.intensity, 0.25);
@@ -853,11 +855,11 @@ mod tests {
         let (clear_mat, clear_opt, clear_lit) =
             preset_with_tint(GlassStyle::Regular, false, 0.0, 2.0);
 
-        assert_eq!(tinted_mat.frost_radius, 32.0);
+        assert_eq!(tinted_mat.frost_radius, 56.0);
         assert_eq!(tinted_mat.tint_opacity, 1.0);
         assert_eq!(tinted_opt.depth, 60.0);
 
-        assert_eq!(clear_mat.frost_radius, 32.0 * CLEAR_FROST_FACTOR);
+        assert_eq!(clear_mat.frost_radius, 56.0 * CLEAR_FROST_FACTOR);
         assert_eq!(clear_mat.tint_opacity, CLEAR_TINT_FACTOR);
         assert_eq!(clear_opt.depth, tinted_opt.depth);
         assert_eq!(clear_opt.refraction_strength, tinted_opt.refraction_strength);

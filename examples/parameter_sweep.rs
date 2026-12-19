@@ -10,7 +10,7 @@
 //! `docs/references/figma-liquid-glass/liquid_glass_regular_large_640x498.png`
 //! (same size, same photo) at a range of values for one parameter at a
 //! time, so the candidates are directly comparable to that reference.
-//! Currently sweeps the two parameters flagged unresolved in
+//! Also varies frame height at fixed width, and sweeps the two parameters flagged unresolved in
 //! `docs/references/figma-liquid-glass/README.md`: `refraction_strength`
 //! and `tint_opacity`.
 //!
@@ -200,6 +200,20 @@ fn main() {
         let background = upload_rgba8(&gl, image.width() as i32, image.height() as i32, image.as_raw());
 
         let center = vec2(WIDTH as f32 * 0.5, HEIGHT as f32 * 0.5);
+
+        // Hold the backdrop, centre, width and Regular material fixed so
+        // resizing alone changes how much fine detail survives the frost.
+        let size_dir = Path::new("tests/parameter_sweep/frame_height");
+        std::fs::create_dir_all(size_dir).expect("failed to create frame height sweep dir");
+        for height in [88, 144, 220, 320, 420, 498] {
+            let mut surface = panel_with(1, center, |_, _| {});
+            let GlassGeometry::RoundedRect { size, .. } = &mut surface.geometry;
+            size.y = height as f32;
+            renderer.draw_backdrop(&gl, background, background_size);
+            renderer.render(&gl, &GlassScene::new(vec![surface]));
+            renderer.present(&gl, WIDTH, HEIGHT);
+            capture_png(&gl, WIDTH, HEIGHT, &size_dir.join(format!("{height}.png")));
+        }
 
         for sweep in SWEEPS {
             let out_dir = Path::new("tests/parameter_sweep").join(sweep.parameter);
