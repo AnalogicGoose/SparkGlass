@@ -107,9 +107,9 @@ SparkGlass (`v0.1.0`) is a **production GPU material engine** powering [GoosicRe
   <tr>
     <td valign="top">
       <ul>
-        <li><strong>In Production (GoosicReborn):</strong> powers GoosicReborn's Linux GTK 4 shell with all 12 production <code>GlassPreset</code>s, upstreamed non-stacking <code>layer_outline</code> ring burn, GLSL 1.50 desktop GL core translation, and explicit GPU teardown (<code>try_new</code> / <code>destroy</code>).</li>
+        <li><strong>In Production (GoosicReborn):</strong> powers GoosicReborn's Linux GTK 4 shell with all 13 production <code>GlassPreset</code>s and its glass menus (<code>spark_glass::menu</code>), upstreamed non-stacking <code>layer_outline</code> ring burn, GLSL 1.50 desktop GL core translation, and explicit GPU teardown (<code>try_new</code> / <code>destroy</code>).</li>
         <li><strong>Windowless <code>glow</code> Renderer:</strong> default crate depends <em>only</em> on <code>glam</code> + <code>glow</code> (enforced in CI), with GLSL ES 1.00 and automatic Desktop GL Core <code>#version 150</code> translation.</li>
-        <li><strong>Pure CPU Scene Model:</strong> <code>--no-default-features</code> pulls only <code>glam</code>, shipping <code>GlassScene</code>, hit-testing, and 12 Goosic <code>GlassPreset</code>s.</li>
+        <li><strong>Pure CPU Scene Model:</strong> <code>--no-default-features</code> pulls only <code>glam</code>, shipping <code>GlassScene</code>, hit-testing, 13 Goosic <code>GlassPreset</code>s, and the toolkit-agnostic glass-menu tokens in <code>spark_glass::menu</code>.</li>
         <li><strong>Panic-Safe C ABI v0:</strong> 9 <code>sg_*</code> exports in <code>include/spark_glass.h</code> with <code>struct_size</code> versioning, <code>SGTextureHandle</code> import, and <code>catch_unwind</code> boundaries.</li>
         <li><strong>Linux Byte-Identity (Wayland / Mesa &amp; Xvfb):</strong> <code>sandbox</code>, <code>ffi_smoke</code>, GTK 4 <code>GtkGLArea</code>, and pure-C <code>c_smoke</code> (<code>gcc</code>, zero Rust) render byte-identical output; native GTK 4 widgets composite cleanly over live glass in <code>gtk_glarea_overlay</code>.</li>
         <li><strong>Phase 8 Optical Fidelity:</strong> analytical superellipse SDF, <code>IOR 1.5</code> bezel refraction, chromatic dispersion, omnidirectional <code>ambient_reflection</code>, GPU-only <code>adaptive_response</code>, <code>clear_dimming</code>, and non-stacking <code>layer_outline</code> ring burn.</li>
@@ -171,7 +171,7 @@ SparkGlass (`v0.1.0`) is a **production GPU material engine** powering [GoosicRe
 </table>
 
 <details>
-<summary><strong>Cargo Feature Flags &amp; The 12 Goosic <code>GlassPreset</code> Archetypes</strong></summary>
+<summary><strong>Cargo Feature Flags &amp; The 13 Goosic <code>GlassPreset</code> Archetypes</strong></summary>
 
 <br />
 
@@ -179,7 +179,7 @@ SparkGlass (`v0.1.0`) is a **production GPU material engine** powering [GoosicRe
 
 | Flag | Default | Dependencies Added | Purpose |
 | --- | --- | --- | --- |
-| *(none)* (`default-features = false`) | — | `glam` | Pure CPU `GlassScene`, hit-testing, and 12 `GlassPreset`s |
+| *(none)* (`default-features = false`) | — | `glam` | Pure CPU `GlassScene`, hit-testing, 13 `GlassPreset`s, and `menu` tokens |
 | `gl` | **Yes** | `glow` | Windowless `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8` |
 | `ffi` | No | `gl` | C-compatible ABI (`sg_*` symbols, `cdylib` + `include/spark_glass.h`) |
 | `reference` | No | `macroquad`, `image` | Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`) |
@@ -201,6 +201,13 @@ SparkGlass (`v0.1.0`) is a **production GPU material engine** powering [GoosicRe
 | `ClearCapsule` | `Thin` | `0.0` (pill) | `0.0` | Full Player clear glass capsule over artwork (stays light-tinted) |
 | `ClearCircle` | `Thin` | `0.0` (circle) | `0.0` | Full Player clear glass circle over artwork (stays light-tinted) |
 | `Card` | `Regular` | `0.6` (squircle) | `1.0` | Rounded glass card (Find bar, inline notices, settings) |
+| `Menu` | `Regular` | `0.6` (squircle) | `0.0` | Menu or pop-up list in its own pop-up surface; the host draws `MenuStyle::shadows` |
+
+**Glass menus (`src/menu.rs`):** `MenuStyle::new(dark_mode)` gives a host everything that sits on a
+`GlassPreset::Menu` panel, as plain numbers and straight-alpha sRGB `Vec4`s: row metrics
+(`MenuMetrics`), title and glyph colours, separators, the macOS blue `SelectionHighlight` with white
+text, the pop-up surface's drop shadows, and a flat fallback fill for hosts that can't run the GL
+renderer. It knows no toolkit; `css_rgba()` turns a colour into CSS for GTK or the web.
 
 </details>
 

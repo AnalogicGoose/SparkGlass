@@ -12,8 +12,8 @@
 //!   `reference` together to unlock all interactive test windows and visual
 //!   calibration examples (`sandbox`, `ffi_smoke`, `gtk_glarea`,
 //!   `gtk_glarea_overlay`, `visual_regression`, `parameter_sweep`).
-//! - **`default-features = false`** — pure CPU semantic scene model and Goosic
-//!   presets ([`glass`], `glam` only).
+//! - **`default-features = false`** — pure CPU semantic scene model, Goosic
+//!   presets ([`glass`]) and glass-menu tokens ([`menu`]), `glam` only.
 //!
 //! Commonly used types and the matching [`glam`] / [`glow`] crates are
 //! re-exported at the crate root for downstream Cargo consumers.
@@ -26,6 +26,7 @@ pub mod backend;
 #[cfg(feature = "ffi")]
 pub mod ffi;
 pub mod glass;
+pub mod menu;
 #[cfg(feature = "reference")]
 pub mod renderer;
 
@@ -36,3 +37,4 @@ pub use glass::{
     GlassLighting, GlassMaterial, GlassOptics, GlassPreset, GlassQuality, GlassScene, GlassStyle,
     GlassSurface, GroupError, interaction_energy, preset, preset_with_tint, toward_tinted,
 };
+pub use menu::{MenuMetrics, MenuShadow, MenuStyle, SelectionHighlight, css_rgba};
