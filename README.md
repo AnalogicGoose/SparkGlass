@@ -13,13 +13,13 @@
 *Visual fidelity is the product. Everything else is infrastructure.*
 
 <p>
-  <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-38BDF8?style=flat-square&labelColor=0F172A" alt="Release v0.2.0" /></a>
-  <a href="https://github.com/AnalogicGoose/GoosicReborn"><img src="https://img.shields.io/badge/used%20in-GoosicReborn-0EA5E9?style=flat-square&labelColor=0F172A" alt="Used in GoosicReborn" /></a>
-  <a href="https://github.com/AnalogicGoose/SparkGlass/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/SparkGlass/ci.yml?branch=develop&style=flat-square&label=CI&labelColor=0F172A" alt="CI Status" /></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.85%2B%20(2024)-F59E0B?style=flat-square&labelColor=0F172A" alt="Rust 1.85+ Edition 2024" /></a>
-  <a href="docs/SparkGlass_IMPLEMENTATION_STATUS.md"><img src="https://img.shields.io/badge/Linux-GTK4%20%2F%20EGL%20verified-22C55E?style=flat-square&labelColor=0F172A" alt="Linux GTK4 / EGL verified" /></a>
-  <a href="platform/windows/README.md"><img src="https://img.shields.io/badge/Windows-WinUI%203%20paused-64748B?style=flat-square&labelColor=0F172A" alt="Windows WinUI 3 paused" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-818CF8?style=flat-square&labelColor=0F172A" alt="MIT License" /></a>
+  <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-38BDF8?style=flat&labelColor=1D1D1F&color=0071E3" alt="Release v0.2.0" /></a>
+  <a href="https://github.com/AnalogicGoose/GoosicReborn"><img src="https://img.shields.io/badge/used%20in-GoosicReborn-0EA5E9?style=flat&labelColor=1D1D1F&color=0071E3" alt="Used in GoosicReborn" /></a>
+  <a href="https://github.com/AnalogicGoose/SparkGlass/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/SparkGlass/ci.yml?branch=develop&label=CI&style=flat&labelColor=1D1D1F" alt="CI Status" /></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.85%2B%20(2024)-F59E0B?style=flat&labelColor=1D1D1F&color=0071E3" alt="Rust 1.85+ Edition 2024" /></a>
+  <a href="docs/SparkGlass_IMPLEMENTATION_STATUS.md"><img src="https://img.shields.io/badge/Linux-GTK4%20%2F%20EGL%20verified-22C55E?style=flat&labelColor=1D1D1F&color=0071E3" alt="Linux GTK4 / EGL verified" /></a>
+  <a href="platform/windows/README.md"><img src="https://img.shields.io/badge/Windows-WinUI%203%20paused-64748B?style=flat&labelColor=1D1D1F&color=0071E3" alt="Windows WinUI 3 paused" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-818CF8?style=flat&labelColor=1D1D1F&color=0071E3" alt="MIT License" /></a>
 </p>
 
 <p>
