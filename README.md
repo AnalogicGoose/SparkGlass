@@ -13,7 +13,7 @@
 *Visual fidelity is the product. Everything else is infrastructure.*
 
 <p>
-  <a href="docs/RELEASE_0.1.0.md"><img src="https://img.shields.io/badge/release-v0.1.0-38BDF8?style=flat-square&labelColor=0F172A" alt="Release v0.1.0" /></a>
+  <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-38BDF8?style=flat-square&labelColor=0F172A" alt="Release v0.2.0" /></a>
   <a href="https://github.com/AnalogicGoose/GoosicReborn"><img src="https://img.shields.io/badge/used%20in-GoosicReborn-0EA5E9?style=flat-square&labelColor=0F172A" alt="Used in GoosicReborn" /></a>
   <a href="https://github.com/AnalogicGoose/SparkGlass/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/SparkGlass/ci.yml?branch=develop&style=flat-square&label=CI&labelColor=0F172A" alt="CI Status" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.85%2B%20(2024)-F59E0B?style=flat-square&labelColor=0F172A" alt="Rust 1.85+ Edition 2024" /></a>
@@ -97,11 +97,11 @@ Desktop "glass" usually means either a flat blur rectangle glued onto a framewor
 
 ## Production Status
 
-SparkGlass (`v0.1.0`) is a **production GPU material engine** powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn)'s Linux GTK 4 shell, with active R&amp;D on `experimental`. We only mark something done when it renders and passes verification — not just when it compiles.
+SparkGlass (`v0.2.0`) is a **production GPU material engine** powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn)'s Linux GTK 4 shell, with active R&amp;D on `experimental`. We only mark something done when it renders and passes verification — not just when it compiles.
 
 <table>
   <tr>
-    <th width="50%" align="left">✅ Verified &amp; Shipping (<code>v0.1.0</code>)</th>
+    <th width="50%" align="left">✅ Verified &amp; Shipping (<code>v0.2.0</code>)</th>
     <th width="50%" align="left">🚧 Work in Progress / Paused</th>
   </tr>
   <tr>
@@ -321,6 +321,7 @@ gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
 | [`docs/SparkGlass_IMPLEMENTATION_STATUS.md`](docs/SparkGlass_IMPLEMENTATION_STATUS.md) | Living verification ledger: what is built, how it was proven, and what is WIP |
 | [`docs/SparkGlass_HANDOFF.md`](docs/SparkGlass_HANDOFF.md) | Session context, workspace quirks, and non-obvious gotchas |
 | [`docs/BRANCHING.md`](docs/BRANCHING.md) | `main` / `develop` / `experimental` workflow and verification gates |
+| [`docs/RELEASE_0.2.0.md`](docs/RELEASE_0.2.0.md) | Release notes for `v0.2.0` |
 | [`docs/RELEASE_0.1.0.md`](docs/RELEASE_0.1.0.md) | Release notes for `v0.1.0` |
 | [`platform/windows/README.md`](platform/windows/README.md) | Paused WinUI 3 + ANGLE scaffold status and next steps |
 
