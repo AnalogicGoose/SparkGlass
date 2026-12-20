@@ -48,7 +48,8 @@ ANGLE-on-UWP/WinUI samples use:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/diagrams/windows-integration-dark.svg" />
-    <img alt="WinUI 3 SwapChainPanel to ANGLE to the host-owned GL context, SparkGlass C ABI and eglSwapBuffers" src="../../docs/assets/diagrams/windows-integration-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="../../docs/assets/diagrams/windows-integration-light.svg" />
+    <img src="../../docs/assets/diagrams/windows-integration-light.svg" alt="WinUI 3 SwapChainPanel to ANGLE to the host-owned GL context, SparkGlass C ABI and eglSwapBuffers" width="100%" />
   </picture>
 </p>
 
