@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="390" viewBox="0 0 700 390" fill="none" role="img" aria-label="Clear glass model, from top to bottom: foreground content, clear glass, local dimming, backdrop, with each layer sitting above the one below">
+  <rect width="700" height="390" rx="28" fill="#161617" />
+  <rect x="190.5" y="40.5" width="319" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">foreground content</text>
+  <rect x="190.5" y="126.5" width="319" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="157.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">clear glass</text>
+  <rect x="190.5" y="212.5" width="319" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="243.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">local dimming</text>
+  <rect x="190.5" y="298.5" width="319" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="329.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">backdrop</text>
+  <polyline points="350,126 350,100" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,92 355,101 345,101" fill="#424245" />
+  <polyline points="350,212 350,186" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,178 355,187 345,187" fill="#424245" />
+  <polyline points="350,298 350,272" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,264 355,273 345,273" fill="#424245" />
+</svg>

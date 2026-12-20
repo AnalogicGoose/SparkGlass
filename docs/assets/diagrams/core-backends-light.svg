@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="348" viewBox="0 0 760 348" fill="none" role="img" aria-label="Long-term: SparkGlass Core targets a GL/GLES backend using glow and a Vulkan backend using ash">
+  <rect width="760" height="348" rx="28" fill="#F5F5F7" />
+  <rect x="240.5" y="40.5" width="279" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="380.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">SparkGlass Core</text>
+  <rect x="130.5" y="148.5" width="239" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="250.0" y="179.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">GL/GLES backend</text>
+  <rect x="390.5" y="148.5" width="239" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="510.0" y="179.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Vulkan backend</text>
+  <polyline points="380,92 380,120" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="250,120 510,120" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="250,120 250,140" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="250,148 245,139 255,139" fill="#D2D2D7" />
+  <polyline points="510,120 510,140" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="510,148 505,139 515,139" fill="#D2D2D7" />
+  <rect x="180.5" y="256.5" width="139" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="250.0" y="287.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">glow</text>
+  <rect x="440.5" y="256.5" width="139" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="510.0" y="287.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">ash</text>
+  <polyline points="250,200 250,248" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="250,256 245,247 255,247" fill="#D2D2D7" />
+  <polyline points="510,200 510,248" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="510,256 505,247 515,247" fill="#D2D2D7" />
+</svg>

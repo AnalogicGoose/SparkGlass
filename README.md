@@ -1,10 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg" />
-  <img alt="SparkGlass — GPU Liquid Glass Material Engine" src="docs/assets/hero-dark.svg" width="100%" />
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg" />
+    <img alt="SparkGlass — GPU Liquid Glass Material Engine" src="docs/assets/hero-light.svg" width="100%" />
+  </picture>
+</p>
 
 <br />
 
@@ -13,13 +15,13 @@
 *Visual fidelity is the product. Everything else is infrastructure.*
 
 <p>
-  <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-38BDF8?style=flat&labelColor=1D1D1F&color=0071E3" alt="Release v0.2.0" /></a>
-  <a href="https://github.com/AnalogicGoose/GoosicReborn"><img src="https://img.shields.io/badge/used%20in-GoosicReborn-0EA5E9?style=flat&labelColor=1D1D1F&color=0071E3" alt="Used in GoosicReborn" /></a>
+  <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-0071E3?style=flat&labelColor=1D1D1F" alt="Release v0.2.0" /></a>
+  <a href="https://github.com/AnalogicGoose/GoosicReborn"><img src="https://img.shields.io/badge/used%20in-GoosicReborn-0071E3?style=flat&labelColor=1D1D1F" alt="Used in GoosicReborn" /></a>
   <a href="https://github.com/AnalogicGoose/SparkGlass/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/AnalogicGoose/SparkGlass/ci.yml?branch=develop&label=CI&style=flat&labelColor=1D1D1F" alt="CI Status" /></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.85%2B%20(2024)-F59E0B?style=flat&labelColor=1D1D1F&color=0071E3" alt="Rust 1.85+ Edition 2024" /></a>
-  <a href="docs/SparkGlass_IMPLEMENTATION_STATUS.md"><img src="https://img.shields.io/badge/Linux-GTK4%20%2F%20EGL%20verified-22C55E?style=flat&labelColor=1D1D1F&color=0071E3" alt="Linux GTK4 / EGL verified" /></a>
-  <a href="platform/windows/README.md"><img src="https://img.shields.io/badge/Windows-WinUI%203%20paused-64748B?style=flat&labelColor=1D1D1F&color=0071E3" alt="Windows WinUI 3 paused" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-818CF8?style=flat&labelColor=1D1D1F&color=0071E3" alt="MIT License" /></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-1.85%2B%20(2024)-0071E3?style=flat&labelColor=1D1D1F" alt="Rust 1.85+ Edition 2024" /></a>
+  <a href="docs/SparkGlass_IMPLEMENTATION_STATUS.md"><img src="https://img.shields.io/badge/Linux-GTK4%20%2F%20EGL%20verified-0071E3?style=flat&labelColor=1D1D1F" alt="Linux GTK4 / EGL verified" /></a>
+  <a href="platform/windows/README.md"><img src="https://img.shields.io/badge/Windows-WinUI%203%20paused-0071E3?style=flat&labelColor=1D1D1F" alt="Windows WinUI 3 paused" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0071E3?style=flat&labelColor=1D1D1F" alt="MIT License" /></a>
 </p>
 
 <p>
@@ -73,13 +75,13 @@ Real GPU renders captured from SparkGlass's headless EGL visual regression suite
   </tr>
 </table>
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/divider-light.svg" />
-    <img alt="" src="docs/assets/divider-dark.svg" width="100%" />
+    <img alt="" src="docs/assets/divider-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 ## Why SparkGlass
 
@@ -87,13 +89,13 @@ Desktop "glass" usually means either a flat blur rectangle glued onto a framewor
 
 > **The host owns the window, UI toolkit, event loop, and GL/GLES context. SparkGlass owns the glass material — and nothing else.**
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/divider-light.svg" />
-    <img alt="" src="docs/assets/divider-dark.svg" width="100%" />
+    <img alt="" src="docs/assets/divider-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 ## Production Status
 
@@ -101,8 +103,8 @@ SparkGlass (`v0.2.0`) is a **production GPU material engine** powering [GoosicRe
 
 <table>
   <tr>
-    <th width="50%" align="left">✅ Verified &amp; Shipping (<code>v0.2.0</code>)</th>
-    <th width="50%" align="left">🚧 Work in Progress / Paused</th>
+    <th width="50%" align="left">Verified &amp; Shipping (<code>v0.2.0</code>)</th>
+    <th width="50%" align="left">Work in Progress / Paused</th>
   </tr>
   <tr>
     <td valign="top">
@@ -127,44 +129,44 @@ SparkGlass (`v0.2.0`) is a **production GPU material engine** powering [GoosicRe
   </tr>
 </table>
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/divider-light.svg" />
-    <img alt="" src="docs/assets/divider-dark.svg" width="100%" />
+    <img alt="" src="docs/assets/divider-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 ## Architecture & Capabilities
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
-    <img alt="SparkGlass Host Ownership and Multi-Pass GLSL Architecture" src="docs/assets/architecture-dark.svg" width="100%" />
+    <img alt="SparkGlass Host Ownership and Multi-Pass GLSL Architecture" src="docs/assets/architecture-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 <br />
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h4>🔬 Optical Shader Pipeline (<code>src/*.frag</code>)</h4>
+      <h4>Optical Shader Pipeline (<code>src/*.frag</code>)</h4>
       Analytical superellipse SDF (<code>sd_shape_ex</code>) with central-difference normals, squircle bezel lensing (<code>IOR 1.5</code>), chromatic dispersion, half-res separable Gaussian frost (<code>blur.frag</code>), directional specular + 1px edge light + dual inner glows, non-stacking <code>layer_outline</code> ring burn, and adaptive cast shadows.
     </td>
     <td width="50%" valign="top">
-      <h4>📦 Zero-Bloat Cargo Feature Tiers</h4>
+      <h4>Zero-Bloat Cargo Feature Tiers</h4>
       <code>--no-default-features</code> pulls only <code>glam</code>; default <code>gl</code> adds only <code>glow</code>; <code>ffi</code> enables <code>sg_*</code> C ABI exports; <code>test-features</code> opts into Macroquad, <code>winit</code>, <code>glutin</code>, and GTK 4 examples. CI enforces dependency hygiene on every push.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h4>🔌 Host-Safe C ABI v0 (<code>include/spark_glass.h</code>)</h4>
+      <h4>Host-Safe C ABI v0 (<code>include/spark_glass.h</code>)</h4>
       Opaque <code>SparkGlassContext</code> &amp; <code>SGTextureHandle</code>, POD <code>#[repr(C)]</code> structs (<code>SGFrame</code>, <code>SGGlassElement</code>), fixed-width <code>int32_t</code> result/quality codes, <code>struct_size</code> ABI-version guard, and <code>catch_unwind</code> at every boundary. Proven from plain <code>gcc</code> with zero Rust in the consumer build.
     </td>
     <td width="50%" valign="top">
-      <h4>🛡️ Proven Compositor Isolation</h4>
+      <h4>Proven Compositor Isolation</h4>
       Snapshots and restores <code>GL_DRAW_FRAMEBUFFER_BINDING</code> around backdrop and render passes; leaves host texture ownership intact (<code>sg_release_texture</code> never calls <code>glDeleteTextures</code>); verified via real window captures alongside native <code>gtk::Overlay</code> widgets.
     </td>
   </tr>
@@ -215,13 +217,13 @@ SparkGlass (`v0.2.0`) is a **production GPU material engine** powering [GoosicRe
 
 </details>
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/divider-light.svg" />
-    <img alt="" src="docs/assets/divider-dark.svg" width="100%" />
+    <img alt="" src="docs/assets/divider-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 ## Quick Start
 
@@ -304,13 +306,13 @@ gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
 
 </details>
 
-<div align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/divider-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/divider-light.svg" />
-    <img alt="" src="docs/assets/divider-dark.svg" width="100%" />
+    <img alt="" src="docs/assets/divider-light.svg" width="100%" />
   </picture>
-</div>
+</p>
 
 ## Documentation
 

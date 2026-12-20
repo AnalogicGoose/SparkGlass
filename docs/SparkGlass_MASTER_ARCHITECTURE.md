@@ -193,6 +193,16 @@ platform-native view hierarchy
 
 Target integration:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/winui-stack-dark.svg" />
+    <img alt="Windows target integration chain from WinUI 3 down to the DXGI / Windows GPU stack" src="assets/diagrams/winui-stack-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 WinUI 3
    ↓
@@ -210,6 +220,8 @@ ANGLE backing renderer
    ↓
 DXGI / Windows GPU stack
 ```
+
+</details>
 
 ### FROZEN
 
@@ -331,6 +343,16 @@ The renderer should target a **GLES 3.0-compatible baseline** wherever practical
 
 Conceptually:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/gles-contract-fork-dark.svg" />
+    <img alt="SparkGlass shader/rendering contract targeting a GLES 3.0-compatible subset for ANGLE and Desktop GL/GLES" src="assets/diagrams/gles-contract-fork-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 SparkGlass shader/rendering contract
              ↓
@@ -339,6 +361,8 @@ SparkGlass shader/rendering contract
          ↓        ↓
        ANGLE    Desktop GL/GLES
 ```
+
+</details>
 
 Why:
 
@@ -383,6 +407,16 @@ not:
 
 The desired long-term relationship is:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/backend-relationship-dark.svg" />
+    <img alt="SparkGlass semantic model and render plan feeding a GL/GLES backend (today) and a Vulkan backend (future)" src="assets/diagrams/backend-relationship-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
              SparkGlass semantic model
                        │
@@ -396,6 +430,8 @@ The desired long-term relationship is:
              │                   │
             glow                ash / equivalent
 ```
+
+</details>
 
 ## Why Vulkan is attractive later
 
@@ -772,6 +808,16 @@ SparkGlass cannot assume that.
 
 Therefore the architecture becomes:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/host-flow-dark.svg" />
+    <img alt="Host-owned inputs flowing through SparkGlass Scene, GPU effects and render target to host UI composition" src="assets/diagrams/host-flow-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 HOST
  ├── native scene
@@ -791,6 +837,8 @@ HOST
            ▼
    host UI composition
 ```
+
+</details>
 
 This is a necessary platform-boundary difference, not a visual-design difference.
 
@@ -1216,6 +1264,16 @@ GL-touching SparkGlass operations must run synchronously on the host thread wher
 
 Preferred flow:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/thread-flow-dark.svg" />
+    <img alt="Preferred flow from the host UI/render thread through sg_render_frame and GPU commands back to the host" src="assets/diagrams/thread-flow-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 Host UI/render thread
         │
@@ -1229,6 +1287,8 @@ SparkGlass issues GPU commands
         ▼
 return to host
 ```
+
+</details>
 
 Do **not** add an internal render thread by default.
 
@@ -1501,6 +1561,16 @@ Do not treat this as frozen implementation.
 
 A fidelity-oriented internal plan may resemble:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/render-plan-dark.svg" />
+    <img alt="Fidelity-oriented internal render plan from SGScene to Composite" src="assets/diagrams/render-plan-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
                      SGScene
                         │
@@ -1532,6 +1602,8 @@ A fidelity-oriented internal plan may resemble:
                         ▼
                     Composite
 ```
+
+</details>
 
 The real render graph must be based on measured needs of the existing visual effect.
 
@@ -2454,6 +2526,16 @@ SparkGlass is successful when all of the following are true:
 
 # 60. MENTAL MODEL IN ONE DIAGRAM
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/mental-model-dark.svg" />
+    <img alt="Mental model: host application, platform adapters, C ABI, semantic scene, material renderer and backends" src="assets/diagrams/mental-model-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
                     ┌────────────────────────────┐
                     │      HOST APPLICATION      │
@@ -2509,6 +2591,8 @@ SparkGlass is successful when all of the following are true:
                      │   Native Vulkan backend │
                      └─────────────────────────┘
 ```
+
+</details>
 
 ---
 

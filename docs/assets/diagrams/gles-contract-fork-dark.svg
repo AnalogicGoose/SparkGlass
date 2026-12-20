@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="326" viewBox="0 0 760 326" fill="none" role="img" aria-label="SparkGlass shader/rendering contract targets a GLES 3.0-compatible subset, which feeds ANGLE and Desktop GL/GLES">
+  <rect width="760" height="326" rx="28" fill="#161617" />
+  <rect x="180.5" y="40.5" width="399" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="380.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">SparkGlass shader/rendering contract</text>
+  <rect x="180.5" y="126.5" width="399" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="380.0" y="157.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">GLES 3.0-compatible subset</text>
+  <polyline points="380,92 380,118" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="380,126 375,117 385,117" fill="#424245" />
+  <rect x="150.5" y="234.5" width="209" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="255.0" y="265.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">ANGLE</text>
+  <rect x="400.5" y="234.5" width="229" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="515.0" y="265.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">Desktop GL/GLES</text>
+  <polyline points="380,178 380,206" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="255,206 515,206" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="255,206 255,226" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="255,234 250,225 260,225" fill="#424245" />
+  <polyline points="515,206 515,226" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="515,234 510,225 520,225" fill="#424245" />
+</svg>

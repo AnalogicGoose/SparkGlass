@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="396" viewBox="0 0 700 396" fill="none" role="img" aria-label="Preferred direction: a native GL texture passes through the SparkGlass import function to become an SGTextureHandle used by GlassScene">
+  <rect width="700" height="396" rx="28" fill="#F5F5F7" />
+  <rect x="180.5" y="40.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="350.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Native GL Texture</text>
+  <rect x="180.5" y="128.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="350.0" y="159.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">SparkGlass import function</text>
+  <rect x="180.5" y="216.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="350.0" y="247.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">SGTextureHandle</text>
+  <rect x="180.5" y="304.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="350.0" y="335.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">GlassScene</text>
+  <polyline points="350,92 350,120" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,128 345,119 355,119" fill="#D2D2D7" />
+  <polyline points="350,180 350,208" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,216 345,207 355,207" fill="#D2D2D7" />
+  <polyline points="350,268 350,296" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,304 345,295 355,295" fill="#D2D2D7" />
+</svg>

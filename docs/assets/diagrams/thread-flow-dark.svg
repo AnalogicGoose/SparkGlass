@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="424" viewBox="0 0 700 424" fill="none" role="img" aria-label="Preferred flow: the host UI/render thread, with context current, calls sg_render_frame; SparkGlass issues GPU commands; control returns to the host">
+  <rect width="700" height="424" rx="28" fill="#161617" />
+  <rect x="170.5" y="40.5" width="359" height="55" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="73.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">Host UI/render thread</text>
+  <rect x="170.5" y="136.5" width="359" height="55" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="169.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#F5F5F7">sg_render_frame(...)</text>
+  <rect x="170.5" y="232.5" width="359" height="55" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="265.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">SparkGlass issues GPU commands</text>
+  <rect x="170.5" y="328.5" width="359" height="55" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="350.0" y="361.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">return to host</text>
+  <polyline points="350,96 350,128" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,136 345,127 355,127" fill="#424245" />
+  <text x="364" y="120.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#86868B">context current</text>
+  <polyline points="350,192 350,224" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,232 345,223 355,223" fill="#424245" />
+  <polyline points="350,288 350,320" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,328 345,319 355,319" fill="#424245" />
+</svg>

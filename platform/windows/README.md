@@ -45,6 +45,16 @@ event loop; SparkGlass only ever renders into a context that's already
 current.** For WinUI 3 specifically, following the pattern Google's own
 ANGLE-on-UWP/WinUI samples use:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/diagrams/windows-integration-dark.svg" />
+    <img alt="WinUI 3 SwapChainPanel to ANGLE to the host-owned GL context, SparkGlass C ABI and eglSwapBuffers" src="../../docs/assets/diagrams/windows-integration-light.svg" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 WinUI 3 App (XAML)
        │
@@ -63,6 +73,8 @@ WinUI 3 App (XAML)
        ▼
   eglSwapBuffers
 ```
+
+</details>
 
 `SparkGlassPanel.h`/`.cpp` in this directory sketch that shape in C++.
 They are **not wired into any build** — there's no `.vcxproj`/CMake target
