@@ -103,6 +103,17 @@ SparkGlass owns:
 
 # 3. Target Architecture
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/target-architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/target-architecture-light.svg" />
+    <img src="assets/diagrams/target-architecture-light.svg" alt="Target architecture from Host Application through Windows and Linux stacks to the SparkGlass C ABI and GPU" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
                       Host Application
                              │
@@ -138,7 +149,20 @@ SparkGlass owns:
                              GPU
 ```
 
+</details>
+
 Long-term:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/core-backends-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/core-backends-light.svg" />
+    <img src="assets/diagrams/core-backends-light.svg" alt="SparkGlass Core with a GL/GLES backend (glow) and a Vulkan backend (ash)" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
 
 ```text
                     SparkGlass Core
@@ -149,6 +173,8 @@ Long-term:
                │                   │
              glow                  ash
 ```
+
+</details>
 
 The Vulkan branch is a **future possibility**, not the current implementation target.
 
@@ -344,6 +370,17 @@ Do not spread raw `GLuint` values throughout semantic APIs.
 
 Preferred direction:
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/texture-import-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/texture-import-light.svg" />
+    <img src="assets/diagrams/texture-import-light.svg" alt="Native GL Texture imported into an SGTextureHandle for GlassScene" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 Native GL Texture
        │
@@ -356,6 +393,8 @@ SGTextureHandle
        ▼
 GlassScene
 ```
+
+</details>
 
 This enables future alternate imports without redesigning the material model.
 
@@ -846,6 +885,17 @@ Support clear/high-transmission styles without destroying foreground legibility.
 
 ### Model
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/clear-glass-stack-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/clear-glass-stack-light.svg" />
+    <img src="assets/diagrams/clear-glass-stack-light.svg" alt="Clear glass layer model: backdrop, local dimming, clear glass, foreground content" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
 foreground content
       ▲
@@ -855,6 +905,8 @@ local dimming
       ▲
 backdrop
 ```
+
+</details>
 
 This should be style-dependent, not globally applied.
 

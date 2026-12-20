@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="416" viewBox="0 0 900 416" fill="none" role="img" aria-label="Branch flow: feature/* and fix/* merge into develop; develop goes to main by release PR and tag; develop and main (hotfix sync) flow into experimental; exp/* merges into experimental">
+  <rect width="900" height="416" rx="28" fill="#F5F5F7" />
+  <rect x="40.5" y="40.5" width="199" height="55" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="140.0" y="73.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="14" font-weight="600" fill="#1D1D1F">feature/*, fix/*</text>
+  <rect x="350.5" y="40.5" width="179" height="55" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="440.0" y="73.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">develop</text>
+  <rect x="680.5" y="40.5" width="159" height="55" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="760.0" y="73.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">main</text>
+  <polyline points="240,68 342,68" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="350,68 341,73 341,63" fill="#D2D2D7" />
+  <polyline points="530,68 672,68" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="680,68 671,73 671,63" fill="#D2D2D7" />
+  <text x="605.0" y="56" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">release PR + tag</text>
+  <rect x="350.5" y="190.5" width="179" height="55" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="440.0" y="223.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">experimental</text>
+  <polyline points="440,96 440,182" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="440,190 435,181 445,181" fill="#D2D2D7" />
+  <polyline points="760,96 760,218" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="760,218 538,218" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="530,218 539,213 539,223" fill="#D2D2D7" />
+  <text x="645.0" y="208" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">hotfix sync</text>
+  <rect x="350.5" y="320.5" width="179" height="55" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="440.0" y="353.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">exp/*</text>
+  <polyline points="440,320 440,254" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="440,246 445,255 435,255" fill="#D2D2D7" />
+</svg>

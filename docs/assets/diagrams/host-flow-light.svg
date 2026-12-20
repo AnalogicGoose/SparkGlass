@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="652" viewBox="0 0 760 652" fill="none" role="img" aria-label="Host owns native scene, native UI controls, backdrop GPU texture/surface and glass geometry; SparkGlass Scene feeds GPU effects, then a render target, then host UI composition">
+  <rect width="760" height="652" rx="28" fill="#F5F5F7" />
+  <rect x="80.5" y="40.5" width="599" height="227" rx="24" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="104" y="78" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="#6E6E73">HOST</text>
+  <rect x="104.5" y="100.5" width="263.0" height="55" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
+  <text x="236.0" y="133.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">native scene</text>
+  <rect x="392.5" y="100.5" width="263.0" height="55" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
+  <text x="524.0" y="133.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">native UI controls</text>
+  <rect x="104.5" y="176.5" width="263.0" height="55" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
+  <text x="236.0" y="209.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">backdrop GPU texture/surface</text>
+  <rect x="392.5" y="176.5" width="263.0" height="55" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
+  <text x="524.0" y="209.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">glass geometry</text>
+  <rect x="210.5" y="302.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="380.0" y="333.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">SparkGlass Scene</text>
+  <polyline points="380,268 380,294" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="380,302 375,293 385,293" fill="#D2D2D7" />
+  <rect x="210.5" y="388.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="380.0" y="419.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">GPU effects</text>
+  <rect x="210.5" y="474.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="380.0" y="505.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">render target</text>
+  <rect x="210.5" y="560.5" width="339" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="380.0" y="591.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">host UI composition</text>
+  <polyline points="380,440 380,466" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="380,474 375,465 385,465" fill="#D2D2D7" />
+  <polyline points="380,526 380,552" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="380,560 375,551 385,551" fill="#D2D2D7" />
+  <polyline points="380,354 380,380" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="380,388 375,379 385,379" fill="#D2D2D7" />
+</svg>
