@@ -9,7 +9,8 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/branch-flow-dark.svg" />
-    <img alt="Branch flow between feature/fix branches, develop, main, experimental and exp branches" src="assets/diagrams/branch-flow-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/branch-flow-light.svg" />
+    <img src="assets/diagrams/branch-flow-light.svg" alt="Branch flow between feature/fix branches, develop, main, experimental and exp branches" width="100%" />
   </picture>
 </p>
 

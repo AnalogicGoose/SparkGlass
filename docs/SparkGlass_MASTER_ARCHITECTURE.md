@@ -196,7 +196,8 @@ Target integration:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/winui-stack-dark.svg" />
-    <img alt="Windows target integration chain from WinUI 3 down to the DXGI / Windows GPU stack" src="assets/diagrams/winui-stack-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/winui-stack-light.svg" />
+    <img src="assets/diagrams/winui-stack-light.svg" alt="Windows target integration chain from WinUI 3 down to the DXGI / Windows GPU stack" width="100%" />
   </picture>
 </p>
 
@@ -346,7 +347,8 @@ Conceptually:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/gles-contract-fork-dark.svg" />
-    <img alt="SparkGlass shader/rendering contract targeting a GLES 3.0-compatible subset for ANGLE and Desktop GL/GLES" src="assets/diagrams/gles-contract-fork-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/gles-contract-fork-light.svg" />
+    <img src="assets/diagrams/gles-contract-fork-light.svg" alt="SparkGlass shader/rendering contract targeting a GLES 3.0-compatible subset for ANGLE and Desktop GL/GLES" width="100%" />
   </picture>
 </p>
 
@@ -410,7 +412,8 @@ The desired long-term relationship is:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/backend-relationship-dark.svg" />
-    <img alt="SparkGlass semantic model and render plan feeding a GL/GLES backend (today) and a Vulkan backend (future)" src="assets/diagrams/backend-relationship-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/backend-relationship-light.svg" />
+    <img src="assets/diagrams/backend-relationship-light.svg" alt="SparkGlass semantic model and render plan feeding a GL/GLES backend (today) and a Vulkan backend (future)" width="100%" />
   </picture>
 </p>
 
@@ -811,7 +814,8 @@ Therefore the architecture becomes:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/host-flow-dark.svg" />
-    <img alt="Host-owned inputs flowing through SparkGlass Scene, GPU effects and render target to host UI composition" src="assets/diagrams/host-flow-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/host-flow-light.svg" />
+    <img src="assets/diagrams/host-flow-light.svg" alt="Host-owned inputs flowing through SparkGlass Scene, GPU effects and render target to host UI composition" width="100%" />
   </picture>
 </p>
 
@@ -1267,7 +1271,8 @@ Preferred flow:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/thread-flow-dark.svg" />
-    <img alt="Preferred flow from the host UI/render thread through sg_render_frame and GPU commands back to the host" src="assets/diagrams/thread-flow-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/thread-flow-light.svg" />
+    <img src="assets/diagrams/thread-flow-light.svg" alt="Preferred flow from the host UI/render thread through sg_render_frame and GPU commands back to the host" width="100%" />
   </picture>
 </p>
 
@@ -1564,7 +1569,8 @@ A fidelity-oriented internal plan may resemble:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/render-plan-dark.svg" />
-    <img alt="Fidelity-oriented internal render plan from SGScene to Composite" src="assets/diagrams/render-plan-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/render-plan-light.svg" />
+    <img src="assets/diagrams/render-plan-light.svg" alt="Fidelity-oriented internal render plan from SGScene to Composite" width="100%" />
   </picture>
 </p>
 
@@ -2529,7 +2535,8 @@ SparkGlass is successful when all of the following are true:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/mental-model-dark.svg" />
-    <img alt="Mental model: host application, platform adapters, C ABI, semantic scene, material renderer and backends" src="assets/diagrams/mental-model-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/mental-model-light.svg" />
+    <img src="assets/diagrams/mental-model-light.svg" alt="Mental model: host application, platform adapters, C ABI, semantic scene, material renderer and backends" width="100%" />
   </picture>
 </p>
 

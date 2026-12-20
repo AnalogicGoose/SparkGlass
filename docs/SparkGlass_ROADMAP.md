@@ -106,7 +106,8 @@ SparkGlass owns:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/target-architecture-dark.svg" />
-    <img alt="Target architecture from Host Application through Windows and Linux stacks to the SparkGlass C ABI and GPU" src="assets/diagrams/target-architecture-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/target-architecture-light.svg" />
+    <img src="assets/diagrams/target-architecture-light.svg" alt="Target architecture from Host Application through Windows and Linux stacks to the SparkGlass C ABI and GPU" width="100%" />
   </picture>
 </p>
 
@@ -155,7 +156,8 @@ Long-term:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/core-backends-dark.svg" />
-    <img alt="SparkGlass Core with a GL/GLES backend (glow) and a Vulkan backend (ash)" src="assets/diagrams/core-backends-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/core-backends-light.svg" />
+    <img src="assets/diagrams/core-backends-light.svg" alt="SparkGlass Core with a GL/GLES backend (glow) and a Vulkan backend (ash)" width="100%" />
   </picture>
 </p>
 
@@ -371,7 +373,8 @@ Preferred direction:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/texture-import-dark.svg" />
-    <img alt="Native GL Texture imported into an SGTextureHandle for GlassScene" src="assets/diagrams/texture-import-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/texture-import-light.svg" />
+    <img src="assets/diagrams/texture-import-light.svg" alt="Native GL Texture imported into an SGTextureHandle for GlassScene" width="100%" />
   </picture>
 </p>
 
@@ -885,7 +888,8 @@ Support clear/high-transmission styles without destroying foreground legibility.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/clear-glass-stack-dark.svg" />
-    <img alt="Clear glass layer model: backdrop, local dimming, clear glass, foreground content" src="assets/diagrams/clear-glass-stack-light.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/clear-glass-stack-light.svg" />
+    <img src="assets/diagrams/clear-glass-stack-light.svg" alt="Clear glass layer model: backdrop, local dimming, clear glass, foreground content" width="100%" />
   </picture>
 </p>
 
