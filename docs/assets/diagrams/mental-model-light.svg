@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1328" viewBox="0 0 1000 1328" fill="none" role="img" aria-label="Mental model in one diagram: host application, Windows and Linux adapters, current GL/GLES context, SparkGlass C ABI, semantic scene, material renderer, GL/GLES via glow backend, GPU, and a future Vulkan backend">
+  <rect width="1000" height="1328" rx="28" fill="#F5F5F7" />
+  <rect x="310.5" y="40.5" width="379" height="71" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">HOST APPLICATION</text>
+  <text x="500.0" y="91.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">layout + native UI</text>
+  <rect x="120.5" y="192.5" width="339" height="89" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="290.0" y="222.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Windows adapter</text>
+  <text x="290.0" y="242.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">WinUI + SwapChainPanel</text>
+  <text x="290.0" y="262.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">EGL / ANGLE</text>
+  <rect x="540.5" y="192.5" width="339" height="89" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="710.0" y="222.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Linux adapter</text>
+  <text x="710.0" y="242.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">GTK + GLArea</text>
+  <text x="710.0" y="262.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">GL</text>
+  <polyline points="500,112 500,152" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="290,152 710,152" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="290,152 290,184" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="290,192 285,183 295,183" fill="#D2D2D7" />
+  <polyline points="710,152 710,184" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="710,192 705,183 715,183" fill="#D2D2D7" />
+  <text x="514" y="141" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">scene + GPU backdrop + target</text>
+  <rect x="310.5" y="362.5" width="379" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="393.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">current GL/GLES context</text>
+  <polyline points="290,282 290,322" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="710,282 710,322" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="290,322 710,322" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="500,322 500,354" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,362 495,353 505,353" fill="#D2D2D7" />
+  <rect x="310.5" y="454.5" width="379" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="485.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">SPARKGLASS C ABI</text>
+  <polyline points="500,414 500,446" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,454 495,445 505,445" fill="#D2D2D7" />
+  <rect x="310.5" y="546.5" width="379" height="147" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="332" y="585.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Semantic Scene</text>
+  <text x="332" y="605.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">backdrop</text>
+  <text x="332" y="625.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">containers[]</text>
+  <text x="332" y="645.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">    elements[]</text>
+  <text x="332" y="665.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">materials</text>
+  <polyline points="500,506 500,538" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,546 495,537 505,537" fill="#D2D2D7" />
+  <rect x="310.5" y="734.5" width="379" height="167" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="332" y="773.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Material Renderer</text>
+  <text x="332" y="793.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">geometry / SDF</text>
+  <text x="332" y="813.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">blur</text>
+  <text x="332" y="833.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">refraction</text>
+  <text x="332" y="853.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">adaptivity</text>
+  <text x="332" y="873.0" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">lighting / shadow</text>
+  <polyline points="500,694 500,726" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,734 495,725 505,725" fill="#D2D2D7" />
+  <rect x="310.5" y="982.5" width="379" height="75" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="1015.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">GL/GLES via glow</text>
+  <text x="500.0" y="1035.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">BACKEND #1</text>
+  <polyline points="500,902 500,974" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,982 495,973 505,973" fill="#D2D2D7" />
+  <text x="514" y="946" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">backend implementation</text>
+  <rect x="400.5" y="1098.5" width="199" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="1129.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">GPU</text>
+  <polyline points="500,1058 500,1090" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,1098 495,1089 505,1089" fill="#D2D2D7" />
+  <text x="500" y="1212" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="#6E6E73">FUTURE, ONLY IF JUSTIFIED</text>
+  <rect x="310.5" y="1236.5" width="379" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" stroke-dasharray="5 4" />
+  <text x="500.0" y="1267.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Native Vulkan backend</text>
+  <polyline points="500,1220 500,1228" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" />
+  <polygon points="500,1236 495,1227 505,1227" fill="#D2D2D7" />
+</svg>

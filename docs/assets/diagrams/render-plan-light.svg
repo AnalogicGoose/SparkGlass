@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="872" viewBox="0 0 1000 872" fill="none" role="img" aria-label="Fidelity-oriented internal render plan: SGScene, Geometry Stage, then backdrop sampling and material context feeding blur, adaptivity and refraction, then dispersion / lens, rim / specular, shadow / depth and composite">
+  <rect width="1000" height="872" rx="28" fill="#F5F5F7" />
+  <rect x="370.5" y="40.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">SGScene</text>
+  <rect x="370.5" y="132.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="163.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Geometry Stage</text>
+  <polyline points="500,92 500,124" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,132 495,123 505,123" fill="#D2D2D7" />
+  <rect x="185.5" y="264.5" width="229" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="300.0" y="295.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Backdrop sampling</text>
+  <rect x="585.5" y="264.5" width="229" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="700.0" y="295.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Material context</text>
+  <polyline points="500,184 500,212" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="300,212 700,212" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="300,212 300,256" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="300,264 295,255 305,255" fill="#D2D2D7" />
+  <polyline points="700,212 700,256" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="700,264 695,255 705,255" fill="#D2D2D7" />
+  <text x="514" y="202" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">SDF / shape data</text>
+  <polyline points="300,316 300,346" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="700,316 700,346" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="200,346 800,346" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="110.5" y="406.5" width="179" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="200.0" y="437.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Blur</text>
+  <polyline points="200,346 200,398" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="200,406 195,397 205,397" fill="#D2D2D7" />
+  <rect x="410.5" y="406.5" width="179" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="437.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Adaptivity</text>
+  <polyline points="500,346 500,398" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,406 495,397 505,397" fill="#D2D2D7" />
+  <rect x="710.5" y="406.5" width="179" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="800.0" y="437.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Refraction</text>
+  <polyline points="800,346 800,398" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="800,406 795,397 805,397" fill="#D2D2D7" />
+  <polyline points="200,458 200,488" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="500,458 500,488" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="800,458 800,488" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="200,488 800,488" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="370.5" y="522.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="553.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Dispersion / lens</text>
+  <rect x="370.5" y="608.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="639.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Rim / specular</text>
+  <rect x="370.5" y="694.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="725.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Shadow / depth</text>
+  <rect x="370.5" y="780.5" width="259" height="51" rx="14" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
+  <text x="500.0" y="811.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Composite</text>
+  <polyline points="500,574 500,600" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,608 495,599 505,599" fill="#D2D2D7" />
+  <polyline points="500,660 500,686" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,694 495,685 505,685" fill="#D2D2D7" />
+  <polyline points="500,746 500,772" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,780 495,771 505,771" fill="#D2D2D7" />
+  <polyline points="500,488 500,514" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="500,522 495,513 505,513" fill="#D2D2D7" />
+</svg>

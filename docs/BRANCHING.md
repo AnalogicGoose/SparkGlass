@@ -6,6 +6,17 @@
 | `develop` | Production integration trunk for verified crate APIs, shaders, GL backend, FFI, and docs. |
 | `experimental` | R&D playground for unfinished material/motion work and prototype backends. |
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/branch-flow-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/branch-flow-light.svg" />
+    <img src="assets/diagrams/branch-flow-light.svg" alt="Branch flow between feature/fix branches, develop, main, experimental and exp branches" width="100%" />
+  </picture>
+</p>
+
+<details>
+<summary>Text version</summary>
+
 ```text
   feature/*, fix/* ──▶ develop ──▶ main (release PR + tag)
                           │             │
@@ -15,6 +26,8 @@
                           │
                        exp/*
 ```
+
+</details>
 
 ## Day-to-day flow
 
