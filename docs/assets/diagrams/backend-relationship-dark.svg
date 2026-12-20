@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="446" viewBox="0 0 820 446" fill="none" role="img" aria-label="SparkGlass semantic model flows into a render plan, which targets the GL/GLES backend (today, via glow) and a Vulkan backend (future, via ash or equivalent)">
+  <rect width="820" height="446" rx="28" fill="#161617" />
+  <rect x="240.5" y="40.5" width="339" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="410.0" y="71.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">SparkGlass semantic model</text>
+  <rect x="240.5" y="126.5" width="339" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="410.0" y="157.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">Render plan</text>
+  <polyline points="410,92 410,118" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="410,126 405,117 415,117" fill="#424245" />
+  <rect x="130.5" y="234.5" width="249" height="71" rx="14" fill="#1D1D1F" stroke="#2997FF" stroke-width="1.5" />
+  <text x="255.0" y="265.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">GL/GLES backend</text>
+  <text x="255.0" y="285.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#86868B">TODAY</text>
+  <rect x="440.5" y="234.5" width="249" height="71" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" stroke-dasharray="5 4" />
+  <text x="565.0" y="265.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#F5F5F7">Vulkan backend</text>
+  <text x="565.0" y="285.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#86868B">FUTURE</text>
+  <polyline points="410,178 410,206" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="255,206 565,206" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="255,206 255,226" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="255,234 250,225 260,225" fill="#424245" />
+  <polyline points="565,206 565,226" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="565,234 560,225 570,225" fill="#424245" />
+  <rect x="175.5" y="354.5" width="159" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" />
+  <text x="255.0" y="385.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#F5F5F7">glow</text>
+  <rect x="465.5" y="354.5" width="199" height="51" rx="14" fill="#1D1D1F" stroke="#424245" stroke-width="1" stroke-dasharray="5 4" />
+  <text x="565.0" y="385.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#F5F5F7">ash / equivalent</text>
+  <polyline points="255,306 255,346" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
+  <polygon points="255,354 250,345 260,345" fill="#424245" />
+  <polyline points="565,306 565,346" fill="none" stroke="#424245" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4" />
+  <polygon points="565,354 560,345 570,345" fill="#424245" />
+</svg>
