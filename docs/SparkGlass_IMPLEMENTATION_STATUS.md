@@ -943,3 +943,33 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
 - External Cargo consumer smoke test (`--no-default-features`, default `gl`, `--features ffi`): compiles cleanly.
 - `bash scripts/verify_backends.sh`: 6 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte on `GoosicShell`; `c_smoke` passed all checks including `sg_destroy`).
 - `bash scripts/visual_regression.sh`: 1 passed (`pill_only_bg1.png` at 0.0363% RMSE), 8 failed (`0.1017%`–`0.3281%` RMSE, diffs in `tests/visual_regression/diffs/`) due to the intentional `layer_outline` ring-burn change; goldens were **not** auto-updated pending human visual confirmation.
+
+---
+
+## Glass menus (`GlassPreset::Menu` + `spark_glass::menu`)
+
+Upstreamed from GoosicReborn's Linux shell (GoosicReborn PR 370, which drew its menus, the window's
+right-click menu and the artist About card on SparkGlass with its own in-app style):
+
+- **`GlassPreset::Menu`** (`src/glass.rs`): the 13th preset. `Regular` style, 12 px continuous
+  corner (`0.6` smoothing, scaled by display density, capped at half the height), dark tint follows
+  the appearance, `shadow_strength = 0.0` because the host draws the pop-up surface's shadow (that
+  shadow decides the pop-up surface's size).
+- **`spark_glass::menu`** (`src/menu.rs`, pure CPU, `glam` only, no feature gate): `MenuStyle`,
+  `MenuMetrics`, `SelectionHighlight`, `MenuShadow`, `css_rgba`. Tokens for what sits on the glass:
+  row padding 10 x 5, 22 px minimum row content, 16 px glyph slot with a 10 px gap, 5 px panel inset,
+  200 px minimum width, separators inset 10 x 4 at 10% white (dark) or black (light), the macOS
+  system-blue highlight (`#0A84FF` dark, `#007AFF` light) at 7 px radius with white text, title
+  colour `#F6F6F9` / `#1D1D24`, glyphs at 85% and disabled rows at 45%, shadows `0 10 32` at 38% plus
+  a 1 px ring at 10% (dark) or `0 8 28` at 18% plus a ring at 6% (light), and the flat fallback fill
+  Goosic uses without a GPU.
+- Toolkit glue stays with each host: GoosicReborn keeps its GTK popover, the GDK pop-up placement
+  over the window's scene, and the CSS it builds from these tokens.
+
+**Values:** taken as shipped in GoosicReborn PR 370, not re-tuned. They still need a human's
+side-by-side look against macOS before anyone changes them (see `AGENTS.md`, Calibration).
+
+**Verified:** no shader, renderer or FFI change, so goldens and `verify_backends.sh` are unaffected;
+new unit tests cover the preset's geometry and the tokens. CI's feature matrix builds and tests it.
+The C ABI does not expose presets or menu tokens yet.
+
