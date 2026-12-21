@@ -12,7 +12,7 @@
 | 3 | `glow` GL renderer | Done — `src/backend/gl/` |
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
-| 6 | Windows (WinUI 3 + ANGLE) integration | **C# WinUI 3 verified; C++/WinRT compile-pending** — `platform/windows/SparkGlass.WinUI/` + `SparkGlass.WinUI.Compare/` built and verified on Windows 11 with real OS screenshots and pixel RMSE (`0.5323%`–`0.6414%` vs pure WGL); `SparkGlassPanel.h/.cpp` updated to match, MSVC-compile-pending |
+| 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
 | 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0`; the toolkit-agnostic glass menu tokens (`spark_glass::menu`, `GlassPreset::Menu`) ship in `v0.3.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
@@ -64,7 +64,9 @@ phase's own section below for full detail.
   independent edge highlights along its original boundary, so a faint
   secondary edge response can show through near the seam. Full
   seamlessness needs both surfaces to cooperate — not done.
-- **Phase 6 — Windows C++/WinRT adapter (`platform/windows/SparkGlassPanel.h/.cpp`).** The C# WinUI 3 + ANGLE integration (`SparkGlass.WinUI` + `SparkGlass.WinUI.Compare`) is built and verified on real Windows, and `SparkGlassPanel.h/.cpp` has been updated to match its D3D11 + `CreateSwapChainForComposition` + `EGL_D3D_TEXTURE_ANGLE` architecture, but C++/WinRT has not been compiled with MSVC yet (no VS C++ toolchain in this environment).
+- **Phase 6 — Windows integration.** Paused by explicit team decision
+  (Linux-only focus for now). The WinUI 3 + `SwapChainPanel` scaffold in
+  `platform/windows/` has never been built or run against real Windows.
 - **Phase 8.5/8.8 knobs.** `clear_dimming`, `adaptive_response`, and
   `ambient_reflection` all work and are exposed as live sliders in
   `cargo run`'s config panel, but no shipped preset (Clear/White
@@ -319,27 +321,52 @@ Wayland is what this was validated on).
 
 ---
 
-## Phase 6 — Windows (WinUI 3 + ANGLE) integration
+## Phase 6 — Windows (WinUI 3 + ANGLE) integration (paused, deliberately)
 
-**C# WinUI 3 (`platform/windows/SparkGlass.WinUI/` + `SparkGlass.WinUI.Compare/`) is built and verified on real Windows; C++/WinRT (`SparkGlassPanel.h/.cpp`) is updated to match, MSVC-compile-pending.**
+**The team made an explicit call to stop here and focus on Linux only for
+now** — the GitHub Actions Windows CI (`.github/workflows/windows.yml`)
+was removed. This section records what it proved before being scrapped,
+so the effort isn't lost if Phase 6 picks back up later; it does not mean
+any of this was wrong or wasted, just that priorities shifted.
 
-- **C ABI additions (`src/ffi/`, `include/spark_glass.h`):** Added non-breaking helpers `sg_last_create_error`, `sg_preset_element`, `sg_style_element`, `sg_menu_style`, and `SGResult::ErrorInvalidArgument = -5` delegating directly to the untouched `GlassPreset`, `preset_with_tint`, and `MenuStyle` APIs. `spark_glass.dll` (`x86_64-pc-windows-gnu`) exports all 13 `sg_*` symbols and imports only standard Windows system DLLs.
-- **WinUI 3 + D3D11 + ANGLE host (`platform/windows/SparkGlass.WinUI/`):**
-  - `SparkGlassHost` owns an `ID3D11Device`, `IDXGISwapChain1/2` (`CreateSwapChainForComposition`, `DXGI_FORMAT_B8G8R8A8_UNORM`, `DXGI_ALPHA_MODE_PREMULTIPLIED`, `IDXGISwapChain2::SetMatrixTransform` at vtable slot 33 for DPI), attached via `ISwapChainPanelNative::SetSwapChain` (GUID `63aad0b8-7c24-40ff-85a8-640d944cc325`).
-  - ANGLE (`Avalonia.Angle.Windows.Natives` `av_libglesv2.dll`, EGL 1.5) binds the host D3D11 device via `eglCreateDeviceANGLE` + `eglGetPlatformDisplayEXT(EGL_PLATFORM_DEVICE_EXT)` and wraps an offscreen `ID3D11Texture2D` via `eglCreatePbufferFromClientBuffer(..., EGL_D3D_TEXTURE_ANGLE, ...)`.
-  - **Y-orientation fix (host-side only):** Live OS screenshot verification caught that `EGL_D3D_TEXTURE_ANGLE` maps GL `y = 0` to D3D11 `row 0` (top), inverting `SwapChainPanel` on screen even when `glReadPixels` was upright. `SparkGlassHost` renders `sg_present()` into a host-owned intermediate GLES FBO and blits with inverted V (`0.5 - pos.y * 0.5`) into FBO `0` before `CopyResource` — zero changes to SparkGlass shaders.
-  - `SparkGlassPanel` wraps `SwapChainPanel` + XAML `OverlayContent` for drop-in WinUI 3 embedding.
-- **Side-by-Side Comparison & Native Overlay App (`platform/windows/SparkGlass.WinUI.Compare/`):**
-  - Compares Pure SparkGlass (`examples/sandbox.exe`, native WGL OpenGL, parameterized via `SPARK_GLASS_*` env vars) side-by-side against live WinUI 3 + ANGLE (`SwapChainPanel` + `spark_glass.dll`) with live RMSE / Max Δ metrics, 8x diff heatmap, and a WinUI 3 Native XAML Overlay mode (including `GlassPreset::Menu` styled via `sg_menu_style`).
+**Verified locally (Linux, mingw cross-compile) — still true, no CI needed:**
+`cargo build --release --lib --target x86_64-pc-windows-gnu` (after
+installing `rust-std-static-x86_64-pc-windows-gnu` + `mingw64-gcc` via
+`dnf`) produces a real PE32+ DLL. `x86_64-w64-mingw32-objdump -p` on it
+confirms all 9 `sg_*` C ABI functions are present in the export table.
+This is a cross-build, not the real MSVC target, so it only proves the
+crate's dependency graph and FFI surface are Windows-portable at all —
+this much can be re-checked any time without needing CI or a Windows
+machine at all.
 
-**Verified on Windows 11 x64:**
-- `dotnet build platform\windows\SparkGlass.WinUI.sln -c Release -p:Platform=x64`: 0 warnings, 0 errors.
-- Headless pixel comparison (`SparkGlass.WinUI.Compare.exe --verify-capture`, `GoosicShell` 1280×800): `RMSE = 0.5323%`, `MaxDelta = 42` vs pure WGL `sandbox.exe`.
-- Live OS `PrintWindow` screenshots of `SparkGlass.WinUI.Compare.exe` inspected in both **Side-by-Side Compare** (`RMSE = 0.6414% | Max Δ: 41` at 730×764) and **WinUI 3 Native Overlay** modes: both panes upright, colors/refraction/frost/highlights matching, native XAML controls aligned over SparkGlass surfaces.
-- Pure-C Windows ABI smoke test compiled with `gcc` against `include/spark_glass.h`, linking `spark_glass.dll` and loading `av_libglesv2.dll` (`ANGLE EGL 1.5`): `sizeof(SGFrame)=40`, `sizeof(SGMenuStyle)=224`, `All checks passed.`
-- Rust unit tests: 21 passed (`--no-default-features`), 25 passed (default `gl`), 29 passed (`--features ffi`), `cargo package -p spark_glass --allow-dirty` succeeded (40 files), and `git diff src/glass.frag src/blur.frag src/glass_mask.frag src/glass.rs src/menu.rs` is empty.
+**Was verified on real Windows, while the CI existed (GitHub Actions
+`windows-latest`):** two jobs, `native-build-and-test` (native
+`x86_64-pc-windows-msvc` build, `cargo test --lib`, `dumpbin /exports`
+re-confirming the C ABI export table — this one was fully green) and
+`c-abi-smoke` (`c_smoke/main.c` built with MSVC, linked against Google
+ANGLE's EGL/GLESv2 via vcpkg — the first time SparkGlass-rendered pixels
+ever went through ANGLE on any platform). `c-abi-smoke` was never gotten
+to pass before the workflow was removed: `c_smoke.exe` consistently
+crashed with `STATUS_DLL_NOT_FOUND` (`-1073741515`), and copying the
+`d3dcompiler_47.dll` ANGLE's D3D11 backend needs at runtime didn't fully
+fix it — the actual next diagnostic step (`dumpbin /dependents` on
+`libEGL.dll`/`libGLESv2.dll` themselves, never done) is recorded in
+`docs/SparkGlass_HANDOFF.md` in case this picks back up. Two real,
+now-fixed bugs were found along the way regardless of that unresolved
+crash: `gtk4` (a dev-dependency only `examples/gtk_glarea*.rs` needs)
+didn't build without Linux's pkg-config/GTK headers — fixed by scoping it
+to `[target.'cfg(target_os = "linux")'.dev-dependencies]` in `Cargo.toml`,
+which is a real, permanent improvement independent of Windows CI existing
+at all.
 
-**Not done:** `platform/windows/SparkGlassPanel.h/.cpp` (C++/WinRT) has not been compiled with MSVC (no Visual Studio C++ toolchain in this environment).
+**Not done, deliberately unverified:** `platform/windows/` has a WinUI 3 +
+`SwapChainPanel` + ANGLE host scaffold (`SparkGlassPanel.h`/`.cpp`) sketching
+the actual product integration — **not built, not run, not wired into any
+project**. Its own README explains exactly what's uncertain (mainly the
+EGL `SwapChainPanel` native-window property-set keys, which are an
+ANGLE-internal, version-sensitive contract). Don't upgrade this to "done"
+without a real Windows machine, Visual Studio, the Windows App SDK, and an
+actual screenshot — same rule as every other platform here.
 
 ---
 

@@ -12,5 +12,4 @@ pub enum SGResult {
     ErrorInvalidStructSize = -2,
     ErrorPanic = -3,
     ErrorInvalidTexture = -4,
-    ErrorInvalidArgument = -5,
 }

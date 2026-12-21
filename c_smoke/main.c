@@ -199,39 +199,6 @@ int main(void) {
     }
     printf("struct_size guard: OK (%s)\n", sg_last_error(ctx));
 
-    /* Preset / style / menu token helpers (non-breaking additions). */
-    SGGlassElement preset_el = {0};
-    if (sg_preset_element(SG_PRESET_CARD, 10, 400.0f, 300.0f, 460.0f, 260.0f, 1, 1.0f, 1.0f, &preset_el) != SG_OK) {
-        fprintf(stderr, "sg_preset_element failed\n");
-        return 1;
-    }
-    if (sg_preset_element(999, 10, 400.0f, 300.0f, 460.0f, 260.0f, 1, 1.0f, 1.0f, &preset_el) != SG_ERROR_INVALID_ARGUMENT) {
-        fprintf(stderr, "sg_preset_element invalid enum guard failed\n");
-        return 1;
-    }
-    if (sg_style_element(SG_STYLE_REGULAR, 11, 400.0f, 300.0f, 460.0f, 260.0f, 14.0f, 0.6f, 1, 1.0f, 1.0f, &preset_el) != SG_OK) {
-        fprintf(stderr, "sg_style_element failed\n");
-        return 1;
-    }
-    if (sg_style_element(-1, 11, 400.0f, 300.0f, 460.0f, 260.0f, 14.0f, 0.6f, 1, 1.0f, 1.0f, &preset_el) != SG_ERROR_INVALID_ARGUMENT) {
-        fprintf(stderr, "sg_style_element invalid enum guard failed\n");
-        return 1;
-    }
-    SGMenuStyle menu_style = {0};
-    menu_style.struct_size = sizeof(SGMenuStyle);
-    if (sg_menu_style(1, &menu_style) != SG_OK) {
-        fprintf(stderr, "sg_menu_style failed\n");
-        return 1;
-    }
-    SGMenuStyle bad_menu = {0};
-    bad_menu.struct_size = sizeof(SGMenuStyle) + 8;
-    if (sg_menu_style(1, &bad_menu) != SG_ERROR_INVALID_STRUCT_SIZE) {
-        fprintf(stderr, "sg_menu_style struct_size guard failed\n");
-        return 1;
-    }
-    (void) sg_last_create_error();
-    printf("preset/style/menu helpers: OK\n");
-
     /* SG_ERROR_NULL_POINTER is declared but was never actually exercised
      * anywhere before this: a C caller passing NULL must get a clean error
      * code back, not a segfault. If any of these crash, this whole program
