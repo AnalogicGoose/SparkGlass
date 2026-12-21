@@ -13,7 +13,7 @@
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
 | 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
-| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0` |
+| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0`; the toolkit-agnostic glass menu tokens (`spark_glass::menu`, `GlassPreset::Menu`) ship in `v0.3.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
 | 10 | Performance architecture | Not started (roadmap says this waits until material behavior is correct enough to measure meaningfully) |
