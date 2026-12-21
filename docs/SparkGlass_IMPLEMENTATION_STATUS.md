@@ -13,7 +13,7 @@
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
 | 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
-| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0` |
+| 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0`; the toolkit-agnostic glass menu tokens (`spark_glass::menu`, `GlassPreset::Menu`) ship in `v0.3.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
 | 10 | Performance architecture | Not started (roadmap says this waits until material behavior is correct enough to measure meaningfully) |
@@ -943,3 +943,33 @@ Production fixes from GoosicReborn (`platform/linux`, commit `753a0c8`, `apps/go
 - External Cargo consumer smoke test (`--no-default-features`, default `gl`, `--features ffi`): compiles cleanly.
 - `bash scripts/verify_backends.sh`: 6 passed, 0 failed (`ffi_smoke` and `gtk_glarea` match `sandbox` byte-for-byte on `GoosicShell`; `c_smoke` passed all checks including `sg_destroy`).
 - `bash scripts/visual_regression.sh`: 1 passed (`pill_only_bg1.png` at 0.0363% RMSE), 8 failed (`0.1017%`–`0.3281%` RMSE, diffs in `tests/visual_regression/diffs/`) due to the intentional `layer_outline` ring-burn change; goldens were **not** auto-updated pending human visual confirmation.
+
+---
+
+## Glass menus (`GlassPreset::Menu` + `spark_glass::menu`)
+
+Upstreamed from GoosicReborn's Linux shell (GoosicReborn PR 370, which drew its menus, the window's
+right-click menu and the artist About card on SparkGlass with its own in-app style):
+
+- **`GlassPreset::Menu`** (`src/glass.rs`): the 13th preset. `Regular` style, 12 px continuous
+  corner (`0.6` smoothing, scaled by display density, capped at half the height), dark tint follows
+  the appearance, `shadow_strength = 0.0` because the host draws the pop-up surface's shadow (that
+  shadow decides the pop-up surface's size).
+- **`spark_glass::menu`** (`src/menu.rs`, pure CPU, `glam` only, no feature gate): `MenuStyle`,
+  `MenuMetrics`, `SelectionHighlight`, `MenuShadow`, `css_rgba`. Tokens for what sits on the glass:
+  row padding 10 x 5, 22 px minimum row content, 16 px glyph slot with a 10 px gap, 5 px panel inset,
+  200 px minimum width, separators inset 10 x 4 at 10% white (dark) or black (light), the macOS
+  system-blue highlight (`#0A84FF` dark, `#007AFF` light) at 7 px radius with white text, title
+  colour `#F6F6F9` / `#1D1D24`, glyphs at 85% and disabled rows at 45%, shadows `0 10 32` at 38% plus
+  a 1 px ring at 10% (dark) or `0 8 28` at 18% plus a ring at 6% (light), and the flat fallback fill
+  Goosic uses without a GPU.
+- Toolkit glue stays with each host: GoosicReborn keeps its GTK popover, the GDK pop-up placement
+  over the window's scene, and the CSS it builds from these tokens.
+
+**Values:** taken as shipped in GoosicReborn PR 370, not re-tuned. They still need a human's
+side-by-side look against macOS before anyone changes them (see `AGENTS.md`, Calibration).
+
+**Verified:** no shader, renderer or FFI change, so goldens and `verify_backends.sh` are unaffected;
+new unit tests cover the preset's geometry and the tokens. CI's feature matrix builds and tests it.
+The C ABI does not expose presets or menu tokens yet.
+
