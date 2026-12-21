@@ -91,8 +91,8 @@ struct Translated {
 
 /// Share the fragment's std140 block with the vertex stage and CPU uniform writer.
 fn translate(source: &str) -> Translated {
-    let fragment = source.to_owned();
-    let (header, _) = source.split_once("};").expect("Params block");
+    let fragment = source.replace("\r\n", "\n");
+    let (header, _) = fragment.split_once("};").expect("Params block");
     let block = format!("{} }};\n", header.strip_prefix("#version 450\n").unwrap());
     let decls: Vec<_> = header
         .split_once("uniform Params {")
@@ -928,6 +928,16 @@ fn placement(glass: &PaintGlass) -> ([f32; 4], [f32; 2], [f32; 2]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_line_endings_preserve_shader_sources() {
+        let unix = GLASS_FRAG.replace("\r\n", "\n");
+        let windows = unix.replace('\n', "\r\n");
+        let expected = translate(&unix);
+        let actual = translate(&windows);
+        assert_eq!(actual.vertex, expected.vertex);
+        assert_eq!(actual.fragment, expected.fragment);
+    }
 
     #[test]
     fn translates_every_spark_glass_shader() {
