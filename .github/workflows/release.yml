@@ -69,58 +69,8 @@ jobs:
                   ref: ${{ needs.tag.outputs.tag }}
             - uses: dtolnay/rust-toolchain@stable
             - uses: Swatinem/rust-cache@v2
-            - name: Install Linux GTK4 dev headers for dev-dependencies
-              if: matrix.os == 'ubuntu-latest'
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y libgtk-4-dev
-            - run: |
-                  set -euo pipefail
-                  cargo test --lib --no-default-features
-                  cargo test --lib
-                  cargo test --lib --features ffi
-                  cargo build --all-targets
-
-    build-linux-c-abi:
-        name: Build Linux C ABI library
-        needs: tag
-        if: needs.tag.outputs.build == 'true'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  ref: ${{ needs.tag.outputs.tag }}
-            - uses: dtolnay/rust-toolchain@stable
-            - uses: Swatinem/rust-cache@v2
-
-            - name: Install Linux EGL/GLES & Xvfb dependencies
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y libegl-dev libgles-dev libgl1-mesa-dri xvfb
-
-            - name: Build release cdylib & run C ABI smoke test
-              env:
-                  RELEASE_TAG: ${{ needs.tag.outputs.tag }}
-              run: |
-                  set -euo pipefail
-                  VERSION="${RELEASE_TAG#v}"
-                  cargo build --release --lib --features ffi
-                  gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
-                      -Ltarget/release -lspark_glass -Wl,-rpath,"$(pwd)/target/release" \
-                      -o /tmp/spark_glass_c_smoke
-                  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/spark_glass_c_smoke | grep -q "All checks passed"
-
-                  mkdir -p dist/spark_glass-"$VERSION"-linux-x86_64
-                  cp target/release/libspark_glass.so dist/spark_glass-"$VERSION"-linux-x86_64/
-                  cp include/spark_glass.h dist/spark_glass-"$VERSION"-linux-x86_64/
-                  cp LICENSE dist/spark_glass-"$VERSION"-linux-x86_64/
-                  tar -C dist -czf dist/spark_glass-"$VERSION"-linux-x86_64.tar.gz \
-                      spark_glass-"$VERSION"-linux-x86_64
-
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: linux-c-abi
-                  path: dist/*.tar.gz
+            - run: cargo test --lib --no-default-features
+            - run: cargo test --all-targets
 
     build-crate:
         name: Package Cargo crate
@@ -141,7 +91,7 @@ jobs:
 
     draft-release:
         name: Create draft GitHub release
-        needs: [tag, verify, build-linux-c-abi, build-crate]
+        needs: [tag, verify, build-crate]
         runs-on: ubuntu-latest
         env:
             GH_TOKEN: ${{ github.token }}

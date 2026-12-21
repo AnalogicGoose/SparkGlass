@@ -81,78 +81,25 @@ jobs:
               with:
                   save-if: ${{ env.IS_CACHE_WRITER }}
 
-            - name: Install Linux GTK4 dev headers for dev-dependencies
-              if: matrix.os == 'ubuntu-latest'
+            - run: cargo test --lib --no-default-features
+            - run: cargo test --all-targets
+            - name: Check backend dependencies
               run: |
-                  sudo apt-get update
-                  sudo apt-get install -y libgtk-4-dev
-
-            - name: Pure CPU scene model + presets (--no-default-features)
-              run: |
-                  set -euo pipefail
-                  cargo test --lib --no-default-features
-                  if cargo tree --edges normal --no-default-features | grep -qE '^(├──|└──) (glow|macroquad|image|gtk4|winit|glutin) '; then
-                      echo "ERROR: --no-default-features pulled unwanted dependencies"
+                  cargo tree -e normal,features > dependencies.txt
+                  if grep -E 'glow v|khronos-egl v|wgpu feature "(gles|webgl)"' dependencies.txt; then
                       exit 1
                   fi
-
-            - name: Default GL library (glam + glow only)
-              run: |
-                  set -euo pipefail
-                  cargo test --lib
-                  if cargo tree --edges normal | grep -qE '^(├──|└──) (macroquad|image|gtk4|winit|glutin) '; then
-                      echo "ERROR: default features pulled unwanted dependencies"
-                      exit 1
-                  fi
-                  cargo build --all-targets
-
-            - name: C ABI feature (--features ffi)
-              run: |
-                  set -euo pipefail
-                  cargo test --lib --features ffi
-                  cargo build --release --lib --features ffi
-
-    linux-c-abi:
-        name: Linux C ABI & Test Windows
-        needs: guard
-        if: needs.guard.outputs.run_code == 'true'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - uses: dtolnay/rust-toolchain@stable
-            - uses: Swatinem/rust-cache@v2
+            - name: Install software Vulkan
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+            - name: Render and check pixels
+              if: runner.os != 'macOS'
+              run: cargo run --example offscreen -- frame.ppm
+            - uses: actions/upload-artifact@v4
+              if: runner.os != 'macOS'
               with:
-                  save-if: ${{ env.IS_CACHE_WRITER }}
-
-            - name: Install Linux GL / GTK4 / Xvfb dependencies
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y \
-                      libegl-dev \
-                      libgles-dev \
-                      libgtk-4-dev \
-                      libasound2-dev \
-                      libx11-dev \
-                      libxi-dev \
-                      libgl-dev \
-                      libgl1-mesa-dri \
-                      xvfb
-
-            - name: Build and run pure-C ABI smoke test (c_smoke/main.c)
-              run: |
-                  set -euo pipefail
-                  cargo build --lib --features ffi
-                  gcc c_smoke/main.c -Iinclude -lEGL -lGLESv2 \
-                      -Ltarget/debug -lspark_glass -Wl,-rpath,"$(pwd)/target/debug" \
-                      -o /tmp/spark_glass_c_smoke
-                  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/spark_glass_c_smoke | tee /tmp/c_smoke.log
-                  grep -q "All checks passed" /tmp/c_smoke.log
-
-            - name: Build all test windows and run full feature tests
-              run: |
-                  set -euo pipefail
-                  cargo build --all-targets --features test-features
-                  cargo test --lib --all-features
+                  name: glass-${{ runner.os }}
+                  path: frame.ppm
 
     package:
         name: Cargo package verification

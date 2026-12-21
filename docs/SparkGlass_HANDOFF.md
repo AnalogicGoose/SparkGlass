@@ -1,5 +1,14 @@
 # SparkGlass — Handoff Notes
 
+## Current wgpu port
+
+The standalone renderer follows GoosicReborn 41425ee. See the [integration guide](../README.md).
+The former renderer, C interface and platform samples have been removed. The CPU API remains.
+Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
+checks are configured in CI and still need native results and visual review.
+
+## Historical notes through v0.3.0
+
 > Written mid-session as a safety checkpoint (the operator has no way to
 > detect their own usage-limit percentage, so this is kept current rather
 > than written only at the very end). If you're reading this, either the

@@ -1,5 +1,14 @@
 # SparkGlass — Implementation Status
 
+## Current wgpu port
+
+The standalone renderer follows GoosicReborn 41425ee. See the [integration guide](../README.md).
+The former renderer, C interface and platform samples have been removed. The CPU API remains.
+Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
+checks are configured in CI and still need native results and visual review.
+
+## Historical notes through v0.3.0
+
 > Companion to [`SparkGlass_MASTER_ARCHITECTURE.md`](SparkGlass_MASTER_ARCHITECTURE.md) (design rationale, changes rarely) and [`SparkGlass_ROADMAP.md`](SparkGlass_ROADMAP.md) (the authoritative phase plan from Phase 8 onward — it renumbers/expands what the master doc calls "Phase 8" into Phases 8–11 plus several supporting sections; where the two disagree on phase numbering, the roadmap wins, since it's newer). This document tracks what has actually been built and verified, and is expected to change often. Phase numbers below follow the roadmap.
 
 ## Summary
