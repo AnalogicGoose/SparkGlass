@@ -1,54 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="582" viewBox="0 0 1200 582" fill="none" role="img" aria-label="SparkGlass Host Ownership and Multi-Pass GLSL Architecture">
-  <rect width="1200" height="582" rx="28" fill="#F5F5F7" />
-  <rect x="40.5" y="40.5" width="299" height="439" rx="24" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
-  <text x="64" y="78" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="#6E6E73">HOST OWNS</text>
-  <rect x="390.5" y="40.5" width="299" height="439" rx="24" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
-  <text x="414" y="78" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="#6E6E73">API BOUNDARY</text>
-  <rect x="740.5" y="40.5" width="419" height="439" rx="24" fill="#FFFFFF" stroke="#D2D2D7" stroke-width="1" />
-  <text x="764" y="78" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="#6E6E73">SPARKGLASS OWNS · GLSL PIPELINE</text>
-  <rect x="60.5" y="110.5" width="259" height="73" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="190.0" y="142.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Window &amp; Event Loop</text>
-  <text x="190.0" y="162.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">sizing · input · frame pacing</text>
-  <rect x="60.5" y="198.5" width="259" height="73" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="190.0" y="230.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Native UI Toolkit</text>
-  <text x="190.0" y="250.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">GTK 4 · winit · C · (WinUI paused)</text>
-  <rect x="60.5" y="286.5" width="259" height="73" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="190.0" y="318.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Current GL / GLES Context</text>
-  <text x="190.0" y="338.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">EGL / GLX / WGL / glutin</text>
-  <rect x="60.5" y="374.5" width="259" height="73" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="190.0" y="406.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Backdrop Texture</text>
-  <text x="190.0" y="426.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">host-owned · SGTextureHandle</text>
-  <rect x="410.5" y="110.5" width="259" height="111" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="540.0" y="151.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">Rust Crate (spark_glass)</text>
-  <text x="540.0" y="171.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">GlassScene · 12 GlassPresets</text>
-  <text x="540.0" y="191.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">glam + glow only (windowless)</text>
-  <rect x="410.5" y="238.5" width="259" height="111" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="540.0" y="279.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" letter-spacing="-0.2" fill="#1D1D1F">C ABI v0 (spark_glass.h)</text>
-  <text x="540.0" y="299.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">9 panic-safe sg_* exports</text>
-  <text x="540.0" y="319.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#6E6E73">POD structs · struct_size guard</text>
-  <rect x="444.5375" y="382.5" width="190.925" height="35" rx="18" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="540.0" y="404.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#1D1D1F">FBO Binding Preserved</text>
-  <rect x="760.5" y="110.5" width="379" height="83" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="950.0" y="147.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">1. blur.frag</text>
-  <text x="950.0" y="167.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">Half-res separable Gaussian frost pass</text>
-  <rect x="760.5" y="226.5" width="379" height="83" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="950.0" y="263.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">2. glass_mask.frag</text>
-  <text x="950.0" y="283.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">Accumulated stack coverage mask (ping-pong)</text>
-  <rect x="760.5" y="342.5" width="379" height="107" rx="12" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1" />
-  <text x="950.0" y="381.0" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="15" font-weight="600" fill="#1D1D1F">3. glass.frag</text>
-  <text x="950.0" y="401.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">Analytical SDF · IOR 1.5 refract · dispersion</text>
-  <text x="950.0" y="421.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6E6E73">Specular, rim glow, non-stacking outline, shadow</text>
-  <polyline points="950,194 950,218" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="950,226 945,217 955,217" fill="#D2D2D7" />
-  <polyline points="950,310 950,334" fill="none" stroke="#D2D2D7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="950,342 945,333 955,333" fill="#D2D2D7" />
-  <polyline points="342,260 380,260" fill="none" stroke="#0066CC" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="388,260 379,265 379,255" fill="#0066CC" />
-  <polyline points="692,260 730,260" fill="none" stroke="#0066CC" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="738,260 729,265 729,255" fill="#0066CC" />
-  <polyline points="950,480 950,542 190,542" fill="none" stroke="#0066CC" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polyline points="190,542 190,490" fill="none" stroke="#0066CC" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />
-  <polygon points="190,482 195,491 185,491" fill="#0066CC" />
-  <rect x="340.75" y="524.5" width="458.50000000000006" height="35" rx="18" fill="#FFFFFF" stroke="#0066CC" stroke-width="1.5" />
-  <text x="570.0" y="546.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#1D1D1F">present() → Host Framebuffer → Native UI Widgets on Top</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="318" viewBox="0 0 1200 318" role="img" aria-label="Host frame, glass preparation and compositing">
+<rect width="1200" height="318" rx="28" fill="#F5F5F7"/>
+<rect x="35" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(200 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="-34" y="-26" width="68" height="52" rx="9"/><path d="M-34 -10H34M-24 -18h1m7 0h1m7 0h1M-15 -10V26"/></g>
+<text x="200" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">Host app</text>
+<text x="200" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Draw the backdrop</text>
+<text x="200" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">into the frame.</text>
+<path d="M384 159h32l-11 -11m11 11 -11 11" stroke="#606065" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="435" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(600 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-36 -10 0 -28 36 -10 0 8ZM-36 2 0 20 36 2M-36 14 0 32 36 14"/></g>
+<text x="600" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">SparkGlass</text>
+<text x="600" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Blur the backdrop</text>
+<text x="600" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">and mask overlaps.</text>
+<path d="M784 159h32l-11 -11m11 11 -11 11" stroke="#606065" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="835" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(1000 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="-36" y="-27" width="72" height="48" rx="8"/><path d="M0 21V31M-14 31H14"/><rect x="-22" y="-10" width="44" height="15" rx="7.5"/></g>
+<text x="1000" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">Host app</text>
+<text x="1000" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Paint the glass and</text>
+<text x="1000" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">submit the frame.</text>
+
 </svg>
