@@ -48,6 +48,7 @@ struct AppState {
     showcase: ShowcaseScene,
     dark_mode: bool,
     tint: f32,
+    scale: f32,
     reduced_transparency: bool,
     scene: GlassScene,
     cursor_pos: Option<Vec2>,
@@ -64,7 +65,7 @@ impl AppState {
             size.height as f32,
             self.dark_mode,
             self.tint,
-            1.0,
+            self.scale,
         );
         scene.reduced_transparency = self.reduced_transparency;
         self.scene = scene;
@@ -133,9 +134,24 @@ impl ApplicationHandler for App {
             return;
         }
 
-        let window_attributes = WindowAttributes::default()
+        let req_width = std::env::var("SPARK_GLASS_WIDTH")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|&v| v > 0);
+        let req_height = std::env::var("SPARK_GLASS_HEIGHT")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|&v| v > 0);
+        let hidden = std::env::var("SPARK_GLASS_HIDDEN").as_deref() == Ok("1")
+            && std::env::var_os("SPARK_GLASS_SANDBOX_CAPTURE").is_some();
+
+        let mut window_attributes = WindowAttributes::default()
             .with_title("SparkGlass Sandbox — Goosic Shell")
-            .with_inner_size(winit::dpi::LogicalSize::new(1280.0, 800.0));
+            .with_visible(!hidden);
+        window_attributes = match (req_width, req_height) {
+            (Some(w), Some(h)) => window_attributes.with_inner_size(winit::dpi::PhysicalSize::new(w, h)),
+            _ => window_attributes.with_inner_size(winit::dpi::LogicalSize::new(1280.0, 800.0)),
+        };
 
         let template = ConfigTemplateBuilder::new().with_alpha_size(8);
         let display_builder = DisplayBuilder::new().with_window_attributes(Some(window_attributes));
@@ -206,38 +222,74 @@ impl ApplicationHandler for App {
             })
             .collect();
 
-        renderer.draw_backdrop(&gl, backgrounds[0].0, backgrounds[0].1);
+        let bg_index = std::env::var("SPARK_GLASS_BG")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .map(|i| i % backgrounds.len())
+            .unwrap_or(0);
+        renderer.draw_backdrop(&gl, backgrounds[bg_index].0, backgrounds[bg_index].1);
 
-        let showcase = ShowcaseScene::GoosicShell;
-        let dark_mode = true;
-        let tint = 1.0;
-        let scene = build_showcase_scene(
+        let showcase = match std::env::var("SPARK_GLASS_SCENE").as_deref() {
+            Ok("goosic_full_player") => ShowcaseScene::GoosicFullPlayer,
+            Ok("goosic_preset_gallery") => ShowcaseScene::GoosicPresetGallery,
+            Ok("classic_reference") => ShowcaseScene::ClassicReference,
+            _ => ShowcaseScene::GoosicShell,
+        };
+        let dark_mode = std::env::var("SPARK_GLASS_DARK").as_deref() != Ok("0");
+        let tint = std::env::var("SPARK_GLASS_TINT")
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+            .map(|v| v.clamp(0.0, 1.0))
+            .unwrap_or(1.0);
+        let scale = std::env::var("SPARK_GLASS_SCALE")
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+            .map(|v| v.max(1.0))
+            .unwrap_or(1.0);
+        let reduced_transparency = std::env::var("SPARK_GLASS_RT").as_deref() == Ok("1");
+        let mut scene = build_showcase_scene(
             showcase,
             size.width as f32,
             size.height as f32,
             dark_mode,
             tint,
-            1.0,
+            scale,
         );
+        scene.reduced_transparency = reduced_transparency;
 
-        let app_state = AppState {
+        let mut app_state = AppState {
             window,
             gl_surface,
             gl_context,
             gl,
             renderer: Some(renderer),
             backgrounds,
-            bg_index: 0,
+            bg_index,
             showcase,
             dark_mode,
             tint,
-            reduced_transparency: false,
+            scale,
+            reduced_transparency,
             scene,
             cursor_pos: None,
             dragging: None,
             frame: 0,
         };
         app_state.update_title();
+        if let Ok(path) = std::env::var("SPARK_GLASS_SANDBOX_CAPTURE") {
+            if let Some(renderer) = app_state.renderer.as_mut() {
+                for _ in 0..5 {
+                    app_state.scene.frame += 1;
+                    app_state.frame += 1;
+                    renderer.render(&app_state.gl, &app_state.scene);
+                }
+                renderer.present(&app_state.gl, size.width as i32, size.height as i32);
+                capture_png(&app_state.gl, size.width, size.height, &path);
+                app_state.cleanup();
+                event_loop.exit();
+                return;
+            }
+        }
         self.state = Some(app_state);
     }
 

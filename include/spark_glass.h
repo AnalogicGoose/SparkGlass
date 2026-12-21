@@ -39,6 +39,7 @@ typedef int32_t SGResult;
 #define SG_ERROR_INVALID_STRUCT_SIZE (-2)
 #define SG_ERROR_PANIC (-3)
 #define SG_ERROR_INVALID_TEXTURE (-4)
+#define SG_ERROR_INVALID_ARGUMENT (-5)
 
 typedef int32_t SGQuality;
 #define SG_QUALITY_ULTRA 0
@@ -111,6 +112,107 @@ SGResult sg_render_frame(SparkGlassContext *ctx, const SGFrame *frame);
 SGResult sg_present(SparkGlassContext *ctx, int32_t dst_width, int32_t dst_height);
 /* Valid until the next call on this context; copy it out if you need to keep it. */
 const char *sg_last_error(SparkGlassContext *ctx);
+/* Valid on the calling thread until the next sg_create call. */
+const char *sg_last_create_error(void);
+
+typedef int32_t SGPreset;
+#define SG_PRESET_SIDEBAR 0
+#define SG_PRESET_SIDEBAR_OVERLAY 1
+#define SG_PRESET_SIDE_PANEL 2
+#define SG_PRESET_PLAYER_PILL 3
+#define SG_PRESET_PLAYER_STACKED 4
+#define SG_PRESET_SEARCH_PILL 5
+#define SG_PRESET_SEGMENTED_PILL 6
+#define SG_PRESET_CAPSULE 7
+#define SG_PRESET_CIRCLE 8
+#define SG_PRESET_CLEAR_CAPSULE 9
+#define SG_PRESET_CLEAR_CIRCLE 10
+#define SG_PRESET_CARD 11
+#define SG_PRESET_MENU 12
+
+typedef int32_t SGStyle;
+#define SG_STYLE_THIN 0
+#define SG_STYLE_REGULAR 1
+#define SG_STYLE_PROMINENT 2
+#define SG_STYLE_CONTROL 3
+#define SG_STYLE_NAVIGATION 4
+
+typedef struct {
+    float r;
+    float g;
+    float b;
+    float a;
+} SGColor;
+
+typedef struct {
+    float offset_x;
+    float offset_y;
+    float blur;
+    float spread;
+    SGColor color;
+} SGMenuShadow;
+
+typedef struct {
+    float panel_radius;
+    float panel_inset;
+    float min_width;
+    float row_padding_x;
+    float row_padding_y;
+    float row_min_height;
+    float glyph_size;
+    float glyph_gap;
+    float highlight_radius;
+    float separator_inset_x;
+    float separator_inset_y;
+    float separator_thickness;
+} SGMenuMetrics;
+
+typedef struct {
+    size_t struct_size;
+    uint8_t dark_mode;
+    SGColor text;
+    float glyph_opacity;
+    float disabled_opacity;
+    SGColor separator;
+    SGColor highlight_fill;
+    SGColor highlight_text;
+    float highlight_radius;
+    SGMenuShadow shadows[2];
+    SGColor fallback_tint;
+    float fallback_blur_radius;
+    SGMenuMetrics metrics;
+} SGMenuStyle;
+
+SGResult sg_preset_element(
+    SGPreset preset,
+    uint64_t id,
+    float center_x,
+    float center_y,
+    float size_x,
+    float size_y,
+    uint8_t dark_mode,
+    float tint,
+    float scale,
+    SGGlassElement *out_element
+);
+
+SGResult sg_style_element(
+    SGStyle style,
+    uint64_t id,
+    float center_x,
+    float center_y,
+    float size_x,
+    float size_y,
+    float radius,
+    float smoothing,
+    uint8_t dark_mode,
+    float tint,
+    float scale,
+    SGGlassElement *out_element
+);
+
+/* Caller must set out_style->struct_size = sizeof(SGMenuStyle). */
+SGResult sg_menu_style(uint8_t dark_mode, SGMenuStyle *out_style);
 
 #ifdef __cplusplus
 }

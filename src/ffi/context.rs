@@ -3,6 +3,7 @@
 //! thread *before* calling `sg_create`. SparkGlass never creates a context,
 //! window, or swapchain of its own.
 
+use std::cell::RefCell;
 use std::ffi::{CString, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
@@ -10,6 +11,16 @@ use std::ptr;
 use super::error::SGResult;
 use super::texture::{SGTextureHandle, TextureRegistry};
 use crate::backend::gl::GlGlassRenderer;
+
+thread_local! {
+    static LAST_CREATE_ERROR: RefCell<Option<CString>> = const { RefCell::new(None) };
+}
+
+fn set_last_create_error(message: Option<String>) {
+    LAST_CREATE_ERROR.with(|slot| {
+        *slot.borrow_mut() = message.and_then(|msg| CString::new(msg).ok());
+    });
+}
 
 /// Resolves a GL function name to its address, exactly like
 /// `eglGetProcAddress`/`wglGetProcAddress`/`glXGetProcAddress`. The host
@@ -42,7 +53,9 @@ impl SparkGlassContext {
 /// reported by returning null only).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sg_create(loader: SGGlProc, width: f32, height: f32) -> *mut SparkGlassContext {
+    set_last_create_error(None);
     if (loader as usize) == 0 {
+        set_last_create_error(Some("sg_create: loader callback is null".to_owned()));
         return ptr::null_mut();
     }
     let result = catch_unwind(AssertUnwindSafe(|| unsafe {
@@ -50,8 +63,8 @@ pub unsafe extern "C" fn sg_create(loader: SGGlProc, width: f32, height: f32) ->
             Ok(cname) => loader(cname.as_ptr()),
             Err(_) => ptr::null(),
         });
-        let renderer = GlGlassRenderer::try_new(&gl, width, height).ok()?;
-        Some(Box::new(SparkGlassContext {
+        let renderer = GlGlassRenderer::try_new(&gl, width, height)?;
+        Ok::<_, String>(Box::new(SparkGlassContext {
             gl,
             renderer,
             textures: TextureRegistry::new(),
@@ -59,8 +72,15 @@ pub unsafe extern "C" fn sg_create(loader: SGGlProc, width: f32, height: f32) ->
         }))
     }));
     match result {
-        Ok(Some(ctx)) => Box::into_raw(ctx),
-        Ok(None) | Err(_) => ptr::null_mut(),
+        Ok(Ok(ctx)) => Box::into_raw(ctx),
+        Ok(Err(err)) => {
+            set_last_create_error(Some(err));
+            ptr::null_mut()
+        }
+        Err(_) => {
+            set_last_create_error(Some("sg_create: Rust panic while creating GL renderer".to_owned()));
+            ptr::null_mut()
+        }
     }
 }
 
@@ -142,4 +162,11 @@ pub unsafe extern "C" fn sg_last_error(ctx: *mut SparkGlassContext) -> *const c_
         return ptr::null();
     };
     ctx.last_error.as_ref().map_or(ptr::null(), |s| s.as_ptr())
+}
+
+/// Returns the last diagnostic message recorded by `sg_create` on the calling
+/// thread if `sg_create` returned null, or null if none was recorded.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sg_last_create_error() -> *const c_char {
+    LAST_CREATE_ERROR.with(|slot| slot.borrow().as_ref().map_or(ptr::null(), |s| s.as_ptr()))
 }

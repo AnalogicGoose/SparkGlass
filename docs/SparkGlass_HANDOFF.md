@@ -6,6 +6,14 @@
 > prior session ended and you're continuing cold, or it's still running and
 > this is just the latest checkpoint — check git log to see which.
 
+> **Latest update (Windows WinUI 3 + ANGLE integration, branch `feature/winui-integration`):**
+> C# WinUI 3 integration (`platform/windows/SparkGlass.WinUI/` + `platform/windows/SparkGlass.WinUI.Compare/`) is built and verified on Windows 11 x64 (`RMSE = 0.5323%` headless at 1280×800, `0.6414%` in live side-by-side `SwapChainPanel` vs pure WGL `sandbox.exe`, plus live `PrintWindow` screenshots in both Side-by-Side Compare and WinUI 3 Native Overlay modes). Key Windows/ANGLE findings:
+> - `Avalonia.Angle.Windows.Natives` (`av_libglesv2.dll`, ANGLE EGL 1.5) exports EGL functions with an `EGL_` prefix (`EGL_Initialize`, `EGL_CreateDeviceANGLE`, `EGL_GetProcAddress`, etc.) and GLES functions as `gl*`.
+> - Modern WinUI 3 `SwapChainPanel` interop uses `ID3D11Device` + `CreateSwapChainForComposition` (`BGRA8_UNORM`, `FLIP_SEQUENTIAL`, `PREMULTIPLIED`) + `ISwapChainPanelNative::SetSwapChain` (WinUI 3 GUID `63aad0b8-7c24-40ff-85a8-640d944cc325`) + `IDXGISwapChain2::SetMatrixTransform` (vtable slot **33**) + `eglCreateDeviceANGLE` / `eglCreatePbufferFromClientBuffer(EGL_D3D_TEXTURE_ANGLE)`.
+> - `EGL_D3D_TEXTURE_ANGLE` pbuffer maps GL `y = 0` to D3D11 `row 0` (top), so `SparkGlassHost` renders `sg_present()` into a host-owned intermediate GLES FBO and blits with inverted V (`0.5 - pos.y * 0.5`) into FBO `0` before `CopyResource` — zero SparkGlass shader changes.
+> - `spark_glass.dll` built with `x86_64-pc-windows-gnu` exports all 13 `sg_*` symbols and imports only standard Windows system DLLs (no `libgcc`/`libwinpthread` runtime DLLs).
+> - `platform/windows/SparkGlassPanel.h/.cpp` (C++/WinRT) is updated to match this architecture but remains MSVC-compile-pending (no VS C++ toolchain on this machine).
+
 ## macOS 27.3 native parity — checkpoint (branch `feature/macos-liquid-glass-parity`, uncommitted)
 
 Goal: match native SwiftUI `.glassEffect(.regular / .clear)` on macOS 27.3

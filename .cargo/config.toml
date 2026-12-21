@@ -1,0 +1,9 @@
+[alias]
+tuner = "run -p spark_glass --bin spark_glass --features test-features --release"
+sandbox = "run -p spark_glass --example sandbox --features test-features --release"
+ffi-smoke = "run -p spark_glass --example ffi_smoke --features test-features --release"
+gtk = "run -p spark_glass --example gtk_glarea --features test-features --release"
+gtk-overlay = "run -p spark_glass --example gtk_glarea_overlay --features test-features --release"
+regression = "run -p spark_glass --example visual_regression --features test-features --release"
+sweep = "run -p spark_glass --example parameter_sweep --features test-features --release"
+build-ffi = "build -p spark_glass --release --lib --features ffi"

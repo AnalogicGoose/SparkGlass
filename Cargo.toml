@@ -11,6 +11,7 @@ readme = "README.md"
 keywords = ["graphics", "opengl", "liquid-glass", "shader", "ui"]
 categories = ["graphics", "rendering"]
 exclude = [
+    ".cargo/",
     ".github/",
     "AGENTS.md",
     "CLAUDE.md",

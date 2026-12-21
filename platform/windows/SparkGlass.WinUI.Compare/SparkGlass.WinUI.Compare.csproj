@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>SparkGlass.WinUI.Compare</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <WindowsPackageType>None</WindowsPackageType>
+    <UseWinUI>true</UseWinUI>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableMsixTooling>true</EnableMsixTooling>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
+    <ProjectReference Include="..\SparkGlass.WinUI\SparkGlass.WinUI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\..\assets\image1.jpg" Link="assets\image1.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\assets\image2.jpg" Link="assets\image2.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\assets\image3.jpg" Link="assets\image3.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\assets\image4.jpg" Link="assets\image4.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\target\release\spark_glass.dll" Link="spark_glass.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\target\release\spark_glass.dll')" />
+    <None Include="..\..\..\target\release\examples\sandbox.exe" Link="sandbox.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\..\target\release\examples\sandbox.exe')" />
+  </ItemGroup>
+</Project>

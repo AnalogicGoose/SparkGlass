@@ -15,3 +15,8 @@
 # directly (the point is to apply the chosen values into src/glass.rs /
 # main.rs's PROFILES, not to track this file itself).
 /tests/tuned_profiles.txt
+
+# .NET / WinUI 3 build outputs
+platform/windows/**/bin/
+platform/windows/**/obj/
+platform/windows/.vs/

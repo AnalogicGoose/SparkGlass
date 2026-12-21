@@ -21,9 +21,17 @@
 mod context;
 mod error;
 mod frame;
+mod preset;
 mod texture;
 
-pub use context::{SGGlProc, SparkGlassContext, sg_create, sg_destroy, sg_last_error, sg_present, sg_resize, sg_set_backdrop};
+pub use context::{
+    SGGlProc, SparkGlassContext, sg_create, sg_destroy, sg_last_create_error, sg_last_error,
+    sg_present, sg_resize, sg_set_backdrop,
+};
 pub use error::SGResult;
 pub use frame::{SGFrame, SGGlassElement, SGQuality, sg_render_frame};
+pub use preset::{
+    SGColor, SGMenuMetrics, SGMenuShadow, SGMenuStyle, SGPreset, SGStyle, sg_menu_style,
+    sg_preset_element, sg_style_element,
+};
 pub use texture::{SGTextureHandle, sg_import_gl_texture, sg_release_texture};
