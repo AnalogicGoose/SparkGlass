@@ -99,11 +99,11 @@ Desktop "glass" usually means either a flat blur rectangle glued onto a framewor
 
 ## Production Status
 
-SparkGlass (`v0.2.0`) is a **production GPU material engine** powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn)'s Linux GTK 4 shell, with active R&amp;D on `experimental`. We only mark something done when it renders and passes verification — not just when it compiles.
+SparkGlass (`v0.3.0`) is a **production GPU material engine** powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn)'s Linux GTK 4 shell, with active R&amp;D on `experimental`. We only mark something done when it renders and passes verification — not just when it compiles.
 
 <table>
   <tr>
-    <th width="50%" align="left">Verified &amp; Shipping (<code>v0.2.0</code>)</th>
+    <th width="50%" align="left">Verified &amp; Shipping (<code>v0.3.0</code>)</th>
     <th width="50%" align="left">Work in Progress / Paused</th>
   </tr>
   <tr>
