@@ -1,7 +1,9 @@
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
   <img src="docs/assets/hero-light.svg" width="100%" alt="SparkGlass by AnalogicGoose — Liquid Glass for native desktop apps">
 </picture>
+</p>
 
 **SparkGlass** is a Rust library for drawing frosted panels, clear controls and
 floating toolbars over your app’s content. It reads the frame you’ve already
@@ -12,6 +14,9 @@ drawn. Your app keeps control of the window, input and render loop.
   <br>
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
+
+The wgpu renderer is in development on this branch. For the published API,
+see the [latest release](https://github.com/AnalogicGoose/SparkGlass/releases/latest).
 
 ## Try it
 
@@ -49,16 +54,20 @@ let pill = Glass::PlayerPill.paint(
 ```
 
 The [surface presets](src/surface.rs) include docked and floating sidebars,
-cards, search fields and clear controls. The tint slider adjusts regular glass.
+cards, search fields and clear controls. The tint slider adjusts detail, contrast and brightness on regular glass.
+Pass `0.0` for the clearest setting, `0.5` for Goosic’s default or `1.0` for the
+strongest tint. Light and dark appearances use separate curves.
 Clear controls and sidebars keep their own appearance. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
 ## Render a frame
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
   <img src="docs/assets/architecture-light.svg" width="100%" alt="The host draws the backdrop, SparkGlass prepares the glass, then the host paints and submits the frame">
 </picture>
+</p>
 
 Create a `GlassRenderer` for each device and colour/depth format pair. Use a
 single-sample colour texture with `COPY_SRC` and `RENDER_ATTACHMENT`. The
@@ -121,7 +130,7 @@ glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
 Your app owns the device, window, backdrop and timing. See the
 [complete example](examples/glint_glass.rs) for a panel with a button on it.
 
-## Migrating from v0.3.0
+## Migrating from the OpenGL API
 
 This branch replaces the OpenGL renderer, C ABI and toolkit demos with a Rust
 API built on wgpu. Use the re-exported `spark_glass::wgpu` types to match the
