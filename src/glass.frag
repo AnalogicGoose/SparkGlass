@@ -1,5 +1,42 @@
-#version 100
-precision highp float;
+#version 450
+layout(set = 0, binding = 0, std140) uniform Params {
+    vec4 u_rect;
+    vec2 u_ndc_size;
+    vec2 u_resolution;
+    vec2 u_center;
+    vec2 u_size;
+    float u_radius;
+    float u_smoothing;
+    float u_refraction;
+    float u_depth;
+    float u_dispersion;
+    float u_frost;
+    float u_light_intensity;
+    float u_light_angle;
+    float u_splay;
+    float u_tint_mode;
+    float u_tint;
+    float u_shadow;
+    float u_saturation;
+    float u_brightness;
+    float u_contrast;
+    float u_clear_dimming;
+    float u_adaptive_response;
+    float u_ambient_reflection;
+    float u_interaction;
+    float u_detail;
+    float u_opacity;
+    float u_merge;
+    vec2 u_merge_center;
+    vec2 u_merge_size;
+    float u_merge_radius;
+    float u_merge_smoothing;
+};
+layout(set = 0, binding = 1) uniform texture2D u_scene;
+layout(set = 0, binding = 2) uniform texture2D u_scene_blur;
+layout(set = 0, binding = 3) uniform texture2D u_stack_mask;
+layout(set = 0, binding = 4) uniform sampler goosic_sampler;
+layout(location = 0) out vec4 goosic_frag_color;
 
 // Réplica del componente de Figma "Liquid Glass - Regular - Large", que está
 // dividido en dos capas apiladas:
@@ -10,47 +47,25 @@ precision highp float;
 //      dispersión, frost, luz) y dos inner shadows que iluminan los bordes
 //      superior e inferior. Su relleno blanco en Multiply no altera el color.
 
-varying vec2 v_px;
+layout(location = 0) in vec2 v_px;
 
-uniform sampler2D u_scene;      // escena + cristales anteriores, resolución completa
-uniform sampler2D u_scene_blur; // stack acumulado a media resolución, sigma = frost / 2
-uniform sampler2D u_stack_mask; // cobertura y transición interna con frost
-uniform vec2 u_resolution;
 
 // Forma
-uniform vec2 u_center;
-uniform vec2 u_size;
-uniform float u_radius;
-uniform float u_smoothing; // corner smoothing de Figma (0 = circular, 0.6 = iOS)
 
 // Capa "Glass Effect"
-uniform float u_refraction;      // 0..1
-uniform float u_depth;           // px: hasta dónde entra la curvatura del borde
-uniform float u_dispersion;      // 0..1
-uniform float u_frost;           // px: radio de desenfoque
-uniform float u_light_intensity; // 0..1
-uniform float u_light_angle;     // grados
-uniform float u_splay;           // 0..1: cuánto se abre el brillo hacia dentro
 
 // Capa "Fill + Shadow"
-uniform float u_tint_mode; // 0 = tinte blanco (Liquid Glass Light), 1 = negro (Dark)
-uniform float u_tint;      // multiplica la opacidad de los rellenos del tinte (1 = Figma)
-uniform float u_shadow;    // multiplica la opacidad de la sombra (1 = Figma)
 
 // Phase 8.5/8.8 (docs/SparkGlass_ROADMAP.md): color grade + adaptive knobs.
 // All four are no-ops at their `preset()` defaults (1, 0, 1, 0, 0), so a
 // surface that never sets them renders exactly as before this stage existed.
-uniform float u_saturation;       // 1 = no change
-uniform float u_brightness;       // 0 = no change
-uniform float u_contrast;         // 1 = no change
-uniform float u_clear_dimming;    // 0 = no local dimming (Clear Material Dimming, 8.8)
-uniform float u_adaptive_response; // 0 = no backdrop-adaptive rim boost (8.5)
-uniform float u_ambient_reflection; // 0 = rim glow color is fixed, not sampled from the backdrop (8.5)
 
 // Phase 9.5 (docs/SparkGlass_ROADMAP.md): "Interaction Illumination" — a
 // surface's edge glows while it's being touched/dragged/pressed. 0 (Idle,
 // see glass.rs's interaction_energy()) is a no-op.
-uniform float u_interaction;
+
+// GOOSIC-SPIKE: scales the share of the softened backdrop kept under the frost, which is what
+// the clear half of macOS's Liquid Glass slider changes. 1 = SparkGlass's own share.
 
 // Phase 9.3 (docs/SparkGlass_ROADMAP.md): "Shared/Merged SDF" — blends
 // this surface's SDF with a nearby GlassGroup member's (glass.rs's
@@ -60,11 +75,6 @@ uniform float u_interaction;
 // default when it has no close-enough group neighbor) is a true no-op —
 // merged_sd_shape() below returns exactly sd_shape() unchanged, and none
 // of the other u_merge_* uniforms are read.
-uniform float u_merge;
-uniform vec2 u_merge_center;
-uniform vec2 u_merge_size;
-uniform float u_merge_radius;
-uniform float u_merge_smoothing;
 
 const vec3 INTERACTION_GLOW_COLOR = vec3(1.0, 0.98, 0.9); // warm white — reads as "lit", not "tinted"
 
@@ -305,7 +315,6 @@ float hard_coverage(float sd) {
 
 vec2 screen_uv(vec2 px) {
     vec2 uv = clamp(px / u_resolution, 0.0, 1.0);
-    uv.y = 1.0 - uv.y;
     return uv;
 }
 
@@ -329,12 +338,20 @@ float calibration_scale() {
     return u_depth > 0.0 ? u_depth / 30.0 : 1.0;
 }
 
-vec3 sample_dispersed(sampler2D tex, vec2 px, vec2 offset) {
+vec3 sample_dispersed_u_scene( vec2 px, vec2 offset) {
     float spread = 0.12 * u_dispersion;
     return vec3(
-        texture2D(tex, screen_uv(px + offset * (1.0 - spread))).r,
-        texture2D(tex, screen_uv(px + offset)).g,
-        texture2D(tex, screen_uv(px + offset * (1.0 + spread))).b
+        textureLod(sampler2D(u_scene, goosic_sampler), screen_uv(px + offset * (1.0 - spread)), 0.0).r,
+        textureLod(sampler2D(u_scene, goosic_sampler), screen_uv(px + offset), 0.0).g,
+        textureLod(sampler2D(u_scene, goosic_sampler), screen_uv(px + offset * (1.0 + spread)), 0.0).b
+    );
+}
+vec3 sample_dispersed_u_scene_blur( vec2 px, vec2 offset) {
+    float spread = 0.12 * u_dispersion;
+    return vec3(
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset * (1.0 - spread)), 0.0).r,
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset), 0.0).g,
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset * (1.0 + spread)), 0.0).b
     );
 }
 
@@ -345,8 +362,8 @@ vec3 sample_soft(vec2 px, vec2 offset) {
     vec2 a = vec2(SOFT_TAP, SOFT_TAP);
     vec2 b = vec2(SOFT_TAP, -SOFT_TAP);
     return 0.25 * (
-        sample_dispersed(u_scene, px + a, offset) + sample_dispersed(u_scene, px - a, offset) +
-        sample_dispersed(u_scene, px + b, offset) + sample_dispersed(u_scene, px - b, offset)
+        sample_dispersed_u_scene( px + a, offset) + sample_dispersed_u_scene( px - a, offset) +
+        sample_dispersed_u_scene( px + b, offset) + sample_dispersed_u_scene( px - b, offset)
     );
 }
 
@@ -507,21 +524,21 @@ vec3 clear_rim_gain(vec3 p3) {
 // `u_scene_blur` adds the missing variance so overlapping glass achieves true
 // additive blur radius (sigma_1 + sigma_2).
 vec3 sample_blurred_additive(vec2 px, vec2 offset, float stack_response) {
-    vec3 center = sample_dispersed(u_scene_blur, px, offset);
+    vec3 center = sample_dispersed_u_scene_blur( px, offset);
     if (stack_response <= 0.005 || u_frost <= 0.25) {
         return center;
     }
     float r = u_frost * 0.95 * stack_response;
     float d = r * 0.70710678;
     vec3 ring =
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(r, 0.0))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(-r, 0.0))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(0.0, r))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(0.0, -r))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(d, d))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(-d, d))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(d, -d))).rgb +
-        texture2D(u_scene_blur, screen_uv(px + offset + vec2(-d, -d))).rgb;
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(r, 0.0)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(-r, 0.0)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(0.0, r)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(0.0, -r)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(d, d)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(-d, d)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(d, -d)), 0.0).rgb +
+        textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(px + offset + vec2(-d, -d)), 0.0).rgb;
     return mix(center, (center * 2.0 + ring) / 10.0, stack_response);
 }
 
@@ -554,7 +571,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
     float scale = calibration_scale();
     float compact = compact_amount();
 
-    float glass_below_coverage = texture2D(u_stack_mask, screen_uv(v_px)).r;
+    float glass_below_coverage = textureLod(sampler2D(u_stack_mask, goosic_sampler), screen_uv(v_px), 0.0).r;
     float stack_response = smoothstep(0.0, 1.0, glass_below_coverage);
     float reg_amt = regular_amount();
 
@@ -584,6 +601,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
     // fixed share. Glass seen through glass stays diffuse.
     float pill_share = mix(PILL_SOFT_LIGHT, PILL_SOFT_DARK, u_tint_mode);
     float soft_share = mix(CLEAR_SOFT_SHARE, mix(PANEL_SOFT_SHARE, pill_share, compact), reg_amt) * (1.0 - stack_response);
+    soft_share = clamp(soft_share * u_detail, 0.0, 1.0); // GOOSIC-SPIKE
     vec3 col = mix(soft, blurred, frost * (1.0 - soft_share));
 
     float local_busyness = clamp(length(soft - blurred) * 2.0, 0.0, 1.0) * u_adaptive_response;
@@ -608,7 +626,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
         * mix(narrow, pow(facing, RIM_LINE_FALLOFF), RIM_LINE_BROAD);
     float glow = (RIM_GLOW * exp(-d / RIM_GLOW_SPAN) + RIM_TAIL * exp(-d / RIM_TAIL_SPAN))
         * mix(narrow, pow(facing, RIM_GLOW_FALLOFF), RIM_GLOW_BROAD);
-    vec3 reflected = srgb_to_p3(texture2D(u_scene_blur, screen_uv(v_px + n2 * (dist + RIM_REFLECT_REACH * scale))).rgb);
+    vec3 reflected = srgb_to_p3(textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(v_px + n2 * (dist + RIM_REFLECT_REACH * scale)), 0.0).rgb);
     vec3 rim_source = mix(tinted, reflected, reg_amt * u_tint_mode);
     vec3 rim_chroma = rim_source - dot(rim_source, LUMA_709);
     vec3 clear_gain = clear_rim_gain(tinted) * max(1.0 + CLEAR_RIM_CHROMA * rim_chroma, 0.0);
@@ -618,6 +636,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
     float shade = body_shading(p, half_size, d, nr, ca, sa) * mix(1.0, BODY_DARK_SCALE, u_tint_mode);
     tinted *= 1.0 - reg_amt * compact * shade;
     float busy = abs(dot(soft - blurred, LUMA_709)) * (1.0 - stack_response);
+    busy *= min(u_detail, 1.0); // GOOSIC-SPIKE: detail that does not show cannot be adapted to.
     vec2 adapt = mix(mix(PANEL_ADAPT_LIGHT, CONTROL_ADAPT_LIGHT, compact),
         mix(PANEL_ADAPT_DARK, CONTROL_ADAPT_DARK, compact), u_tint_mode);
     tinted = clamp(tinted + reg_amt * busy * (adapt.x + adapt.y * tinted), 0.0, 1.0);
@@ -632,7 +651,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
     col *= 1.0 - u_clear_dimming * local_luma * 0.5;
 
     float ambient_band = 1.0 - smoothstep(0.0, bezel * 0.45, dist);
-    vec3 ambient_color = texture2D(u_scene_blur, screen_uv(v_px + n2 * bezel * 1.2)).rgb;
+    vec3 ambient_color = textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(v_px + n2 * bezel * 1.2), 0.0).rgb;
     col = mix(col, ambient_color, ambient_band * u_ambient_reflection * 0.6);
 
     float interaction_band = 1.0 - smoothstep(0.0, bezel * 0.5, dist);
@@ -662,12 +681,12 @@ void main() {
         if (shadow < 0.002) {
             discard;
         }
-        gl_FragColor = vec4(0.0, 0.0, 0.0, shadow);
+        goosic_frag_color = vec4(0.0, 0.0, 0.0, shadow * u_opacity);
         return;
     }
 
     vec2 n2 = shape_normal(p, half_size);
-    vec3 backdrop = texture2D(u_scene, screen_uv(v_px)).rgb * (1.0 - shadow);
+    vec3 backdrop = textureLod(sampler2D(u_scene, goosic_sampler), screen_uv(v_px), 0.0).rgb * (1.0 - shadow);
     vec3 col = backdrop;
     if (coverage > 0.0) {
         col = mix(backdrop, layer_glass(p, half_size, sd, n2), coverage);
@@ -676,5 +695,5 @@ void main() {
     float angle = radians(u_light_angle);
     vec2 nr = vec2(cos(angle) * n2.x + sin(angle) * n2.y, -sin(angle) * n2.x + cos(angle) * n2.y);
     col *= 1.0 - layer_ring(sd_fill + chord, nr, backdrop);
-    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    goosic_frag_color = vec4(clamp(col, 0.0, 1.0), u_opacity);
 }

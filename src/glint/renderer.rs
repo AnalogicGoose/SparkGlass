@@ -349,7 +349,7 @@ impl GlintGlass {
         }
     }
 
-    /// Frosts the backdrop as the OpenGL renderer does: halved, then blurred
+    /// Frosts the backdrop as the wgpu renderer does: halved, then blurred
     /// across and down. Needed after the image changes, not on every frame.
     pub fn blur(&self) {
         if let Some(images) = &self.images {

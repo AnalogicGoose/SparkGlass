@@ -18,8 +18,9 @@ fn main() {
 #[cfg(windows)]
 mod frames {
     use image::{Rgba, RgbaImage, imageops};
-    use spark_glass::backend::glint::border;
     use spark_glass::glam::vec2;
+    use spark_glass::glint::border;
+    use spark_glass::glint::windows;
     use spark_glass::{GlintGlass, GlintShape, GlintTone};
     use windows::Win32::Foundation::{HMODULE, POINT};
     use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;

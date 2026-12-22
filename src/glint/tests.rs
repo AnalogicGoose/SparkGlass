@@ -1,5 +1,5 @@
 //! What Glint Glass draws, on Windows' software device (WARP), so it is the same
-//! on every machine. Two tests compare it with the OpenGL renderer.
+//! on every machine. Two tests compare it with the wgpu renderer.
 
 use glam::vec2;
 use windows::Win32::Foundation::{HMODULE, POINT};
@@ -8,8 +8,8 @@ use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 
 use super::*;
-#[cfg(feature = "gl")]
-use crate::{GlassPreset, GlassSurface};
+#[cfg(feature = "gpu")]
+use crate::{GlassParams, GlassPreset, PaintGlass};
 
 /// The canvas, and the backdrop image around it.
 const W: u32 = 760;
@@ -204,12 +204,12 @@ fn nothing_is_drawn_after_release() {
 }
 
 /// Renders glass on the panel, as a canvas with nothing else on it.
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 fn render_stacked(popup: &GlintShape, backdrop: &[[u8; 4]], tone: GlintTone) -> Pixels {
     let device = warp();
     let out = target(&device);
     let mut glass = glass(&device, backdrop, tone);
-    // Neither is in the OpenGL renderer.
+    // Neither is in the wgpu renderer.
     (glass.stacked_tint, glass.stacked_veil) = (0.0, 0.0);
     glass.stack(&panel(), |_, _| Ok(())).unwrap();
     let whole = ([0.0; 2], [W as f32, H as f32]);
@@ -220,7 +220,7 @@ fn render_stacked(popup: &GlintShape, backdrop: &[[u8; 4]], tone: GlintTone) -> 
 }
 
 /// Something to bend: colours, hard edges and fine lines.
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 fn busy() -> Pixels {
     let mut pixels = Vec::new();
     for y in 0..IH {
@@ -240,110 +240,144 @@ fn busy() -> Pixels {
     pixels
 }
 
-/// The OpenGL renderer, in a context on a hidden window. Draws surfaces over a
-/// backdrop and returns BGRA.
-#[cfg(feature = "gl")]
-fn opengl(surfaces: Vec<GlassSurface>, backdrop: &[[u8; 4]]) -> Vec<[u8; 4]> {
-    use crate::{GlGlassRenderer, GlassScene, upload_rgba8};
-    use glow::HasContext;
-    use windows::Win32::Graphics::Gdi::GetDC;
-    use windows::Win32::Graphics::OpenGL::*;
-    use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
-    use windows::Win32::UI::WindowsAndMessaging::*;
-    use windows::core::{PCSTR, w};
+/// The wgpu renderer: draws surfaces over a backdrop and returns BGRA.
+#[cfg(feature = "gpu")]
+fn wgpu_glass(surfaces: &[PaintGlass], backdrop: &[[u8; 4]]) -> Pixels {
+    use crate::{GlassRenderer, wgpu::*};
+    use std::sync::Arc;
 
-    let (iw, ih) = (IW as i32, IH as i32);
-    // RGBA for BGRA, and OpenGL's first row is the bottom one.
-    let turn = |p: &[[u8; 4]]| {
-        let rows = p.chunks(IW as usize).rev().flatten();
-        rows.map(|&[b, g, r, a]| [r, g, b, a]).collect::<Vec<_>>()
+    let instance = Instance::default();
+    let adapter = pollster::block_on(instance.request_adapter(&Default::default())).unwrap();
+    let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
+    let (device, queue) = (Arc::new(device), Arc::new(queue));
+    let (format, depth) = (TextureFormat::Bgra8Unorm, TextureFormat::Depth32Float);
+    let mut renderer = GlassRenderer::new(device.clone(), queue.clone(), format, depth);
+    let size = Extent3d {
+        width: IW,
+        height: IH,
+        depth_or_array_layers: 1,
     };
-    unsafe {
-        let hwnd = CreateWindowExW(
-            WINDOW_EX_STYLE(0),
-            w!("STATIC"),
-            None,
-            WS_POPUP,
-            0,
-            0,
-            16,
-            16,
-            None,
-            None,
-            None,
-            None,
-        )
-        .unwrap();
-        let dc = GetDC(Some(hwnd));
-        let format = PIXELFORMATDESCRIPTOR {
-            nSize: size_of::<PIXELFORMATDESCRIPTOR>() as u16,
-            nVersion: 1,
-            dwFlags: PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL,
-            iPixelType: PFD_TYPE_RGBA,
-            cColorBits: 32,
-            ..Default::default()
-        };
-        SetPixelFormat(dc, ChoosePixelFormat(dc, &format), &format).unwrap();
-        let context = wglCreateContext(dc).unwrap();
-        wglMakeCurrent(dc, context).unwrap();
-        let library = LoadLibraryW(w!("opengl32.dll")).unwrap();
-        let gl = glow::Context::from_loader_function_cstr(|name| {
-            let name = PCSTR(name.as_ptr() as _);
-            wglGetProcAddress(name)
-                .or_else(|| GetProcAddress(library, name))
-                .map_or(std::ptr::null(), |f| f as *const _)
-        });
+    let texture = |format, usage| {
+        device.create_texture(&TextureDescriptor {
+            label: None,
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format,
+            usage: usage | TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        })
+    };
+    let layout = |bytes_per_row| TexelCopyBufferLayout {
+        offset: 0,
+        bytes_per_row: Some(bytes_per_row),
+        rows_per_image: None,
+    };
+    let frame = texture(format, TextureUsages::COPY_SRC | TextureUsages::COPY_DST);
+    let view = frame.create_view(&Default::default());
+    let z = texture(depth, TextureUsages::empty()).create_view(&Default::default());
+    let pixels = backdrop.as_flattened();
+    queue.write_texture(frame.as_image_copy(), pixels, layout(IW * 4), size);
 
-        let pixels = turn(backdrop);
-        let texture = upload_rgba8(&gl, iw, ih, pixels.as_flattened());
-        let mut renderer = GlGlassRenderer::new(&gl, iw as f32, ih as f32);
-        renderer.draw_backdrop(&gl, texture, vec2(iw as f32, ih as f32));
-        renderer.render(&gl, &GlassScene::new(surfaces));
-        let frame = gl.create_framebuffer().unwrap();
-        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(frame));
-        gl.framebuffer_texture_2d(
-            glow::FRAMEBUFFER,
-            glow::COLOR_ATTACHMENT0,
-            glow::TEXTURE_2D,
-            Some(renderer.output_texture()),
-            0,
-        );
-        let mut read = vec![[0u8; 4]; pixels.len()];
-        gl.read_pixels(
-            0,
-            0,
-            iw,
-            ih,
-            glow::RGBA,
-            glow::UNSIGNED_BYTE,
-            glow::PixelPackData::Slice(read.as_flattened_mut()),
-        );
-        assert_eq!(gl.get_error(), glow::NO_ERROR);
-        wglMakeCurrent(Default::default(), Default::default()).unwrap();
-        wglDeleteContext(context).unwrap();
-        DestroyWindow(hwnd).unwrap();
-        turn(&read)
+    let mut encoder = device.create_command_encoder(&Default::default());
+    renderer.begin_frame(IW, IH, surfaces.len());
+    for (i, surface) in surfaces.iter().enumerate() {
+        let prepared = renderer
+            .prepare(&mut encoder, &frame, &[surface], surfaces[i + 1..].iter())
+            .unwrap();
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: &view,
+                resolve_target: None,
+                depth_slice: None,
+                ops: Operations {
+                    load: LoadOp::Load,
+                    store: StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: &z,
+                depth_ops: Some(Operations {
+                    load: LoadOp::Clear(1.),
+                    store: StoreOp::Discard,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        renderer.paint(&mut pass, &prepared);
     }
+    renderer.end_frame();
+
+    let row = (IW * 4).next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
+    let output = device.create_buffer(&BufferDescriptor {
+        label: None,
+        size: (row * IH) as u64,
+        usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let to = TexelCopyBufferInfo {
+        buffer: &output,
+        layout: layout(row),
+    };
+    encoder.copy_texture_to_buffer(frame.as_image_copy(), to, size);
+    queue.submit([encoder.finish()]);
+    output.slice(..).map_async(MapMode::Read, |r| r.unwrap());
+    instance.poll_all(true);
+    let data = output.slice(..).get_mapped_range().unwrap();
+    data.chunks_exact(row as usize)
+        .flat_map(|row| row[..IW as usize * 4].chunks_exact(4))
+        .map(|pixel| pixel.try_into().unwrap())
+        .collect()
 }
 
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 const TONES: [(bool, f32); 4] = [(false, 1.0), (true, 1.0), (false, 0.0), (false, 0.5)];
 
-/// The surface the OpenGL renderer draws for the same outline.
-#[cfg(feature = "gl")]
-fn surface(preset: GlassPreset, id: u64, shape: &GlintShape, tone: GlintTone) -> GlassSurface {
+/// The surface the wgpu renderer draws for the same outline and glass. Its own
+/// `Glass::paint` also grades the glass by its slider, which Glint Glass has no
+/// part in.
+#[cfg(feature = "gpu")]
+fn surface(preset: GlassPreset, shape: &GlintShape, tone: GlintTone) -> PaintGlass {
     let [x, y, hx, hy] = shape.bar;
-    let center = vec2(x, y) + B as f32;
     let size = vec2(hx, hy) * 2.0;
-    let mut surface = preset.build_surface(id, center, size, tone.dark, tone.tint, 1.0);
-    let crate::GlassGeometry::RoundedRect { radius, .. } = &mut surface.geometry;
-    *radius = shape.radius;
-    surface
+    let built = preset.build_surface(0, size / 2.0, size, tone.dark, tone.tint, 1.0);
+    let shape_px = [x - hx + B as f32, y - hy + B as f32, size.x, size.y];
+    PaintGlass {
+        shape: shape_px,
+        clip: [0.0, 0.0, IW as f32, IH as f32],
+        corner_radius: shape.radius,
+        params: GlassParams {
+            smoothing: built.geometry.smoothing(),
+            refraction: built.optics.refraction_strength,
+            depth: built.optics.depth,
+            dispersion: built.optics.dispersion,
+            frost: built.material.frost_radius,
+            light_intensity: built.lighting.intensity,
+            light_angle: built.lighting.angle_degrees,
+            splay: built.lighting.splay,
+            dark_tint: built.material.dark_tint,
+            tint: built.material.tint_opacity,
+            shadow: built.lighting.shadow_strength,
+            saturation: built.material.saturation,
+            brightness: built.material.brightness,
+            contrast: built.material.contrast,
+            clear_dimming: built.material.clear_dimming,
+            adaptive_response: built.material.adaptive_response,
+            ambient_reflection: built.material.ambient_reflection,
+            interaction: 0.0,
+            detail: 1.0,
+            sidebar_page: None,
+            opacity: 1.0,
+        },
+    }
 }
 
 /// The largest difference in any channel, and the mean, over `ours` where
 /// `counts` says so. What is not opaque is laid over the backdrop first.
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 fn difference(
     ours: &[[u8; 4]],
     theirs: &[[u8; 4]],
@@ -372,10 +406,9 @@ fn difference(
     (worst, sum / n)
 }
 
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 #[test]
-#[ignore = "needs a real OpenGL driver, which CI's Windows machines lack"]
-fn it_is_the_same_glass_as_opengl() {
+fn it_is_the_same_glass_as_the_wgpu_renderers() {
     let backdrop = busy();
     let circle = GlintShape::pill(vec2(505.0, 65.0), vec2(50.0, 50.0), 1.0);
     for (name, shape, preset) in [
@@ -385,7 +418,7 @@ fn it_is_the_same_glass_as_opengl() {
     ] {
         for (dark, tint) in TONES {
             let tone = GlintTone { dark, tint };
-            let theirs = opengl(vec![surface(preset, 1, &shape, tone)], &backdrop);
+            let theirs = wgpu_glass(&[surface(preset, &shape, tone)], &backdrop);
             let ours = render(&shape, &backdrop, tone);
             // Further out the shadows differ: Glint Glass's ends at its reach.
             let near = |x: u32, y: u32, _| shape.distance(vec2(x as f32, y as f32)) < 5.0;
@@ -399,17 +432,16 @@ fn it_is_the_same_glass_as_opengl() {
     }
 }
 
-#[cfg(feature = "gl")]
+#[cfg(feature = "gpu")]
 #[test]
-#[ignore = "needs a real OpenGL driver, which CI's Windows machines lack"]
-fn glass_on_glass_is_the_same_as_opengl() {
+fn glass_on_glass_is_the_same_as_the_wgpu_renderers() {
     let backdrop = busy();
     let popup = GlintShape::pill(vec2(351.0, 197.0), vec2(102.0, 34.0), 1.0);
     for (dark, tint) in TONES {
         let tone = GlintTone { dark, tint };
-        let below = surface(GlassPreset::Card, 1, &panel(), tone);
-        let above = surface(GlassPreset::SearchPill, 2, &popup, tone);
-        let theirs = opengl(vec![below, above], &backdrop);
+        let below = surface(GlassPreset::Card, &panel(), tone);
+        let above = surface(GlassPreset::SearchPill, &popup, tone);
+        let theirs = wgpu_glass(&[below, above], &backdrop);
         let ours = render_stacked(&popup, &backdrop, tone);
         let inside = |x, y, alpha| {
             alpha == 255 && popup.distance(vec2(x as f32 + 0.5, y as f32 + 0.5)) < -1.0

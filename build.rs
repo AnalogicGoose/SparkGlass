@@ -1,9 +1,9 @@
 //! Compiles Glint Glass's shaders (feature `glint`, Windows only), so a host
 //! never loads the shader compiler. Does nothing for every other build.
 //!
-//! The material is `src/glass.frag` and `src/blur.frag`, the OpenGL renderer's
+//! The material is `src/glass.frag` and `src/blur.frag`, the wgpu renderer's
 //! own sources: they are restated in HLSL here, word for word, and pasted into
-//! the shaders in `src/backend/glint`. A test there compares the two renderers.
+//! the shaders in `src/glint`. A test there compares the two renderers.
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -25,8 +25,8 @@ mod glint {
     use windows::Win32::Graphics::Direct3D::Fxc::{D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCompile};
     use windows::core::PCSTR;
 
-    const LENS: &str = "src/backend/glint/lens.hlsl";
-    const BLUR: &str = "src/backend/glint/blur.hlsl";
+    const LENS: &str = "src/glint/lens.hlsl";
+    const BLUR: &str = "src/glint/blur.hlsl";
 
     pub fn compile_shaders() {
         for file in [LENS, BLUR, "src/glass.frag", "src/blur.frag"] {
@@ -55,15 +55,39 @@ mod glint {
     /// A SparkGlass shader in HLSL. Only the spelling changes: every formula and
     /// constant stays as it is.
     fn hlsl(file: &str) -> String {
-        let mut s: String = read(&format!("src/{file}"))
+        let source: String = read(&format!("src/{file}"))
             .lines()
             .map(|line| line.split("//").next().unwrap_or_default())
-            .filter(|line| !line.starts_with("#version") && !line.starts_with("precision"))
-            // Bound by Glint Glass's own shader.
-            .filter(|line| !line.starts_with("uniform sampler2D"))
             .map(|line| format!("{line}\n"))
             .collect();
+        // Glint Glass binds its own inputs and fills in the parameters itself.
+        let (header, body) = source.split_once("};").expect("Params block");
+        let (_, params) = header.split_once("uniform Params {").expect("Params block");
+        let mut s: String = params
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| format!("static {}\n", line.trim()))
+            .collect();
+        for line in body.lines() {
+            if !line.starts_with("layout(") {
+                s += line;
+            } else if let Some((_, input)) = line.split_once(" in ") {
+                s += &format!("static {input}");
+            }
+            s += "\n";
+        }
         for (glsl, hlsl) in [
+            // Glass on glass lies wholly on the glass below.
+            (
+                "textureLod(sampler2D(u_stack_mask, goosic_sampler), screen_uv(v_px), 0.0).r",
+                "stacked",
+            ),
+            ("textureLod(sampler2D(u_scene, goosic_sampler),", "read(t0,"),
+            (
+                "textureLod(sampler2D(u_scene_blur, goosic_sampler),",
+                "read(t1,",
+            ),
+            ("textureLod(sampler2D(Texture, goosic_sampler),", "read(t0,"),
             // A column-major matrix times a column is a row times our matrix.
             (
                 "SRGB_TO_P3 * decode_srgb(c)",
@@ -76,22 +100,13 @@ mod glint {
             ("discard;", "{ frag_color = 0; return; }"),
             // A global that changes.
             ("\nfloat g_light_scale", "\nstatic float g_light_scale"),
-            // Glass on glass lies wholly on the glass below.
-            ("texture2D(u_stack_mask, screen_uv(v_px)).r", "stacked"),
         ] {
             s = s.replace(glsl, hlsl);
         }
         for (glsl, hlsl) in [
             ("const", "static const"),
-            ("uniform", "static"),
-            ("varying", "static"),
             ("mix", "lerp"),
-            ("texture2D", "read"),
-            ("sampler2D", "Texture2D"),
-            ("u_scene", "t0"),
-            ("u_scene_blur", "t1"),
-            ("Texture", "t0"),
-            ("gl_FragColor", "frag_color"),
+            ("goosic_frag_color", "frag_color"),
             ("main", "glass_main"),
             ("mat3", "float3x3"),
             ("line", "line_"), // a keyword in HLSL
@@ -104,7 +119,7 @@ mod glint {
         format!("static float4 frag_color;\n{s}")
     }
 
-    /// Glint Glass melts a bar and four drops together where the OpenGL renderer
+    /// Glint Glass melts a bar and four drops together where the wgpu renderer
     /// melts two surfaces, so the one function for the merged outline is swapped.
     /// The bar also grows into a panel, so what is done only to capsules fades out
     /// instead of switching off.
@@ -149,7 +164,7 @@ mod glint {
                 chord,
                 "capsule * join_chord(p, half_size, min(half_size.x, half_size.y))",
             )
-            .replace(theirs, "float gl_merged_sd_shape(")
+            .replace(theirs, "float one_merged_sd_shape(")
             .replace(next, &format!("{OURS}{next}"))
     }
 

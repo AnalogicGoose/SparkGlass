@@ -1,7 +1,7 @@
 //! Glint Glass: SparkGlass for Windows, drawn with Direct3D 11.
 //!
 //! This is the glass of Glint, Analogic Goose's Windows launcher. It is the
-//! same material as the OpenGL renderer's, from the same shader sources
+//! same material as [`GlassRenderer`](crate::GlassRenderer)'s, from the same shader sources
 //! (`build.rs` restates them in HLSL), with what a launcher needs on top:
 //!
 //! - **Melting shapes.** A bar and up to four drops are one outline, so drops

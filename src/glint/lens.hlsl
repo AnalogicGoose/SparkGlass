@@ -47,11 +47,9 @@ V vs(uint id : SV_VertexID) {
     return o;
 }
 
-// glass.frag reads its textures bottom up, as OpenGL keeps them; Direct3D
-// keeps them top down. Never reads past the desktop: the image may hang off
-// the screen.
-float4 read(Texture2D t, float2 uv) {
-    float4 c = t.SampleLevel(smp, clamp(float2(uv.x, 1 - uv.y), valid.xy, valid.zw), 0);
+// Never reads past the backdrop: the image may hang off the screen.
+float4 read(Texture2D t, float2 uv, float level) {
+    float4 c = t.SampleLevel(smp, clamp(uv, valid.xy, valid.zw), level);
     // Bright things most, dark ones hardly at all.
     float light = dot(c.rgb, float3(0.2126, 0.7152, 0.0722));
     return float4(c.rgb / (1 + dimming * light * light), c.a);
@@ -109,6 +107,8 @@ float4 ps_glass(V i) : SV_Target {
     u_adaptive_response = adaptive_response;
     u_ambient_reflection = ambient_reflection;
     u_interaction = 0;
+    u_detail = 1;
+    u_opacity = 1;
     u_merge_center = 0;
     u_merge_size = 0;
     u_merge_radius = 0;

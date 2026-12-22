@@ -10,8 +10,8 @@ cbuffer C : register(b0) {
 Texture2D t0 : register(t0);
 SamplerState smp : register(s0);
 
-float4 read(Texture2D t, float2 uv) {
-    return t.SampleLevel(smp, clamp(uv, valid.xy, valid.zw), 0);
+float4 read(Texture2D t, float2 uv, float level) {
+    return t.SampleLevel(smp, clamp(uv, valid.xy, valid.zw), level);
 }
 
 //@ blur.frag
