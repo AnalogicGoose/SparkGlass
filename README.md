@@ -10,9 +10,9 @@
 
 <br />
 
-**A production, windowless Rust GPU material engine reproducing Apple's Liquid Glass — refraction, frost, dispersion, edge lighting, and shadow — powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn) and native desktop apps.**
+**SparkGlass draws frosted panels, clear controls and floating toolbars over your app’s content.**
 
-*Visual fidelity is the product. Everything else is infrastructure.*
+This page covers the OpenGL API. The [wgpu development guide](https://github.com/AnalogicGoose/SparkGlass/tree/develop#readme) covers Direct3D 12, Vulkan and Metal, including Goosic’s light and dark tint curves.
 
 <p>
   <a href="docs/RELEASE_0.2.0.md"><img src="https://img.shields.io/badge/release-v0.2.0-0071E3?style=flat&labelColor=1D1D1F" alt="Release v0.2.0" /></a>
