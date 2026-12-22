@@ -230,7 +230,7 @@ pub struct GlassScene {
     /// set (see `surface_frost()` in `src/renderer.rs` and
     /// `src/backend/gl/renderer.rs`).
     pub reduced_transparency: bool,
-    /// Accepted (including from the FFI frame struct) but not yet
+    /// Accepted but not yet
     /// consumed by any renderer — there's no animation/motion system yet
     /// for it to reduce (roadmap Phase 9.4 "Morphing").
     pub reduced_motion: bool,
