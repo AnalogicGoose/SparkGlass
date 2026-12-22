@@ -6,6 +6,19 @@
 > prior session ended and you're continuing cold, or it's still running and
 > this is just the latest checkpoint — check git log to see which.
 
+## Glint Glass (Direct3D 11) — checkpoint
+
+`src/backend/glint/` draws the same material with Direct3D 11 (feature `glint`, Windows only). What to
+know before touching it, or `src/glass.frag`:
+
+- `build.rs` translates `glass.frag` and `blur.frag` to HLSL by plain text replacement. New GLSL that
+  HLSL spells differently (another `mat`, `mod`, `fract`, a matrix product...) needs a line there. The
+  build fails loudly, but only on Windows with the feature on; CI's Windows job covers that.
+- After changing a shader, run `cargo test --lib --features glint -- --ignored` on a Windows machine
+  with a graphics driver: it compares the two renderers pixel by pixel.
+- OpenGL keeps its first row at the bottom, Direct3D at the top. `read()` in `lens.hlsl` flips it.
+- A drop wholly inside the bar must have a melt of 0, or it swells the bar's edges.
+
 ## macOS 27.3 native parity — checkpoint (branch `feature/macos-liquid-glass-parity`, uncommitted)
 
 Goal: match native SwiftUI `.glassEffect(.regular / .clear)` on macOS 27.3

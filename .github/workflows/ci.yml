@@ -112,6 +112,13 @@ jobs:
                   cargo test --lib --features ffi
                   cargo build --release --lib --features ffi
 
+            - name: Glint Glass, the Direct3D 11 renderer (--features glint)
+              if: matrix.os == 'windows-latest'
+              run: |
+                  set -euo pipefail
+                  cargo test --lib --features glint
+                  cargo build --features glint --example glint_glass
+
     linux-c-abi:
         name: Linux C ABI & Test Windows
         needs: guard

@@ -6,6 +6,9 @@
 //!   ([`backend::gl`], [`GlGlassRenderer`], [`SHADOW_MARGIN`], [`upload_rgba8`]).
 //! - **`ffi`** *(implies `gl`, disabled by default)* — C-compatible ABI
 //!   ([`ffi`], `sg_*` symbols).
+//! - **`glint`** *(disabled by default, Windows only)* — Glint Glass, the
+//!   Direct3D 11 renderer (`backend::glint`) with melting shapes and glass on
+//!   glass.
 //! - **`reference`** *(disabled by default)* — Macroquad Phase 0 visual-reference
 //!   renderer ([`renderer`]) and interactive `spark_glass` binary.
 //! - **`test-features`** *(disabled by default)* — enables `gl`, `ffi`, and
@@ -32,6 +35,8 @@ pub mod renderer;
 
 #[cfg(feature = "gl")]
 pub use backend::gl::{GlGlassRenderer, SHADOW_MARGIN, upload_rgba8};
+#[cfg(all(windows, feature = "glint"))]
+pub use backend::glint::{GlintGlass, GlintShape, GlintTone};
 pub use glass::{
     CLEAR_FROST_FACTOR, CLEAR_TINT_FACTOR, GlassGeometry, GlassGroup, GlassInteraction,
     GlassLighting, GlassMaterial, GlassOptics, GlassPreset, GlassQuality, GlassScene, GlassStyle,

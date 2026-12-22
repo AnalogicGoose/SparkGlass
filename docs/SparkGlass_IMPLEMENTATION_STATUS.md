@@ -13,6 +13,7 @@
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
 | 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
+| 6b | Glint Glass (Direct3D 11 on Windows) | Done for Rust hosts; ported from Glint, which still has its own copy — `src/backend/glint/`, feature `glint`; not in the C ABI. See "Glint Glass" below |
 | 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0`; the toolkit-agnostic glass menu tokens (`spark_glass::menu`, `GlassPreset::Menu`) ship in `v0.3.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
@@ -973,3 +974,38 @@ side-by-side look against macOS before anyone changes them (see `AGENTS.md`, Cal
 new unit tests cover the preset's geometry and the tokens. CI's feature matrix builds and tests it.
 The C ABI does not expose presets or menu tokens yet.
 
+---
+
+## Glint Glass (`feature = "glint"`, `src/backend/glint/`)
+
+The glass of Glint, Analogic Goose's Windows launcher, as a second renderer next to the OpenGL one.
+Not a phase of the roadmap: it was asked for directly. The WinUI 3 + ANGLE scaffold (Phase 6) stays
+paused and is not involved.
+
+- **One material.** `build.rs` restates `src/glass.frag` and `src/blur.frag` in HLSL and compiles
+  them with Windows' own compiler. There is no second copy of the material, so a change to those files
+  changes both renderers. It swaps one function (`merged_sd_shape`) and scales one call (`join_chord`),
+  and stops the build with a message if either has moved.
+- **`GlintShape`**: a bar and up to four drops as one distance field, with the pill growing into a
+  panel smoothly. `distance()` is the shader's sum in Rust.
+- **`GlintGlass`**: `prepare`, `backdrop`, `blur`, `draw`, and `stack` / `draw_stacked` for glass on
+  glass. Output is premultiplied BGRA.
+- **Values:** the material's are `GlassPreset::SearchPill`'s. The shadow's reach (40 DIPs, 20 for glass
+  on glass) and the tint (1.0) and veil (1.6) of glass on glass are Glint's as shipped, where a
+  person approved them; they are public fields.
+- **Not included:** desktop capture, springs, window and composition code. Those stay with the host.
+
+**Differences from the OpenGL renderer, on purpose:** the shadow fades out at its reach instead of
+running on; a pill's eased ends fade away as it grows instead of switching off; glass on glass has a
+minimum tint and a veil; `u_interaction` is not wired up.
+
+**Verified on Windows 11:**
+- The compiled shaders are byte-identical to those in Glint's release build.
+- Against `GlGlassRenderer` on a busy backdrop (bar, circle and panel; light, dark, halfway and clear):
+  at most 2 of 255 levels apart, 0.13 on average. Glass on glass: at most 1. These two tests need a real
+  OpenGL driver, so they are `#[ignore]`d: `cargo test --lib --features glint -- --ignored`.
+- The other tests run on Windows' software device, in CI as well: the outline, the shadow's reach,
+  readable text on any grey, drops connecting, and a bar growing without jumps.
+
+**Not verified:** Windows on ARM. `scripts/verify_backends.sh` and `scripts/visual_regression.sh` need EGL
+and were not run here; no shader or OpenGL code changed.

@@ -83,6 +83,20 @@ Real GPU renders captured from SparkGlass's headless EGL visual regression suite
   </picture>
 </p>
 
+### Glint Glass
+
+<div align="center">
+  <img src="docs/assets/glint-glass.jpg" alt="Glint Glass in light and dark: a bar with four drops, the drops melting into it, the bar growing, and an open panel with a glass button on it" width="100%" />
+  <br />
+  <sub>Rendered by <code>examples/glint_glass.rs</code>, light and dark, halfway between clear and tinted.</sub>
+</div>
+
+<br />
+
+**Glint Glass** is the glass of Glint, Analogic Goose's Windows launcher: the same material, from the
+same shader sources, drawn with **Direct3D 11**. On top of it come drops that melt into a bar, a bar
+that grows into a panel, and glass on glass that stays readable. See [Glint Glass on Windows](#glint-glass-on-windows).
+
 ## Why SparkGlass
 
 Desktop "glass" usually means either a flat blur rectangle glued onto a framework or an opinionated UI toolkit that forces you to rewrite your app. Built by **Analogic Goose** and actively powering [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn) on Linux while remaining standalone for any native desktop app, SparkGlass takes a strict boundary:
@@ -184,6 +198,7 @@ SparkGlass (`v0.3.0`) is a **production GPU material engine** powering [GoosicRe
 | *(none)* (`default-features = false`) | — | `glam` | Pure CPU `GlassScene`, hit-testing, 13 `GlassPreset`s, and `menu` tokens |
 | `gl` | **Yes** | `glow` | Windowless `GlGlassRenderer`, `SHADOW_MARGIN`, `upload_rgba8` |
 | `ffi` | No | `gl` | C-compatible ABI (`sg_*` symbols, `cdylib` + `include/spark_glass.h`) |
+| `glint` | No | `windows` (Windows only) | Glint Glass: the Direct3D 11 renderer `GlintGlass`, `GlintShape`, `GlintTone` |
 | `reference` | No | `macroquad`, `image` | Phase 0 Macroquad visual-reference renderer (`spark_glass::renderer`) |
 | `test-features` | No | `gl` + `ffi` + `reference` | Unlocks all interactive test windows, visual regression, and calibration sweeps |
 
@@ -269,6 +284,36 @@ renderer.present(&gl, width as i32, height as i32);
 // On shutdown (with GL context still current):
 unsafe { renderer.destroy(&gl); }
 ```
+
+### Glint Glass on Windows
+
+```toml
+[target.'cfg(windows)'.dependencies]
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", branch = "develop", default-features = false, features = ["glint"] }
+```
+
+```rust
+use spark_glass::{GlintGlass, GlintShape, GlintTone, glam::vec2};
+
+let mut glass = GlintGlass::new(&d3d11_device, GlintTone { dark: false, tint: 1.0 })?;
+
+// The canvas is the window: the glass and a margin of about 40 DIPs for its shadow. The backdrop
+// reaches `backend::glint::border(scale)` pixels past it on every side; `covered` is the part of
+// it that holds an image (left, top, right, bottom).
+glass.prepare(width, height, scale, covered)?;
+
+// When what is behind the glass changes: copy it into this texture (BGRA8), then frost it.
+let backdrop = glass.backdrop();
+glass.blur();
+
+// Each frame: a bar, and a drop that melts into it as it comes near.
+let shape = GlintShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), scale)
+    .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
+glass.draw(&shape, &target, offset)?; // premultiplied BGRA, shadow included
+```
+
+The host owns the device, the window, the backdrop and all timing. `cargo run --example glint_glass
+--features glint` draws the picture above. Building needs Windows, whose shader compiler `build.rs` uses.
 
 ### Run Interactive Test Windows & Calibration Tools
 
