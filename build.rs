@@ -1,32 +1,32 @@
-//! Compiles Glint Glass's shaders (feature `glint`, Windows only), so a host
-//! never loads the shader compiler. Does nothing for every other build.
+//! Compiles the Direct3D 11 renderer's shaders (feature `d3d11`, Windows only),
+//! so a host never loads the shader compiler. Does nothing for every other build.
 //!
 //! The material is `src/glass.frag` and `src/blur.frag`, the wgpu renderer's
 //! own sources: they are restated in HLSL here, word for word, and pasted into
-//! the shaders in `src/glint`. A test there compares the two renderers.
+//! the shaders in `src/d3d11`. A test there compares the two renderers.
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let for_windows = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows");
-    if std::env::var_os("CARGO_FEATURE_GLINT").is_none() || !for_windows {
+    if std::env::var_os("CARGO_FEATURE_D3D11").is_none() || !for_windows {
         return;
     }
-    #[cfg(all(windows, feature = "glint"))]
-    glint::compile_shaders();
-    #[cfg(not(all(windows, feature = "glint")))]
-    panic!("the `glint` feature needs the Direct3D shader compiler: build it on Windows");
+    #[cfg(all(windows, feature = "d3d11"))]
+    d3d11::compile_shaders();
+    #[cfg(not(all(windows, feature = "d3d11")))]
+    panic!("the `d3d11` feature needs the Direct3D shader compiler: build it on Windows");
 }
 
-#[cfg(all(windows, feature = "glint"))]
-mod glint {
+#[cfg(all(windows, feature = "d3d11"))]
+mod d3d11 {
     use std::ffi::CString;
     use std::path::Path;
 
     use windows::Win32::Graphics::Direct3D::Fxc::{D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCompile};
     use windows::core::PCSTR;
 
-    const LENS: &str = "src/glint/lens.hlsl";
-    const BLUR: &str = "src/glint/blur.hlsl";
+    const LENS: &str = "src/d3d11/lens.hlsl";
+    const BLUR: &str = "src/d3d11/blur.hlsl";
 
     pub fn compile_shaders() {
         for file in [LENS, BLUR, "src/glass.frag", "src/blur.frag"] {
@@ -60,7 +60,7 @@ mod glint {
             .map(|line| line.split("//").next().unwrap_or_default())
             .map(|line| format!("{line}\n"))
             .collect();
-        // Glint Glass binds its own inputs and fills in the parameters itself.
+        // The D3D11 renderer binds its own inputs and fills in the parameters itself.
         let (header, body) = source.split_once("};").expect("Params block");
         let (_, params) = header.split_once("uniform Params {").expect("Params block");
         let mut s: String = params
@@ -119,7 +119,7 @@ mod glint {
         format!("static float4 frag_color;\n{s}")
     }
 
-    /// Glint Glass melts a bar and four drops together where the wgpu renderer
+    /// The D3D11 renderer melts a bar and four drops together where the wgpu renderer
     /// melts two surfaces, so the one function for the merged outline is swapped.
     /// The bar also grows into a panel, so what is done only to capsules fades out
     /// instead of switching off.

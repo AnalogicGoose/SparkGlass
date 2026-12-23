@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="318" viewBox="0 0 1200 318" role="img" aria-label="SparkGlass feature tiers: Core CPU, gpu default wgpu, and optional Windows d3d11">
+<rect width="1200" height="318" rx="28" fill="#F5F5F7"/>
+<rect x="35" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(200 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="-24" y="-24" width="48" height="48" rx="10"/><path d="M-10 -24V-33M0 -24V-33M10 -24V-33M-10 24V33M0 24V33M10 24V33M-24 -10H-33M-24 0H-33M-24 10H-33M24 -10H33M24 0H33M24 10H33"/><rect x="-10" y="-10" width="20" height="20" rx="4"/></g>
+<text x="200" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">Core (CPU)</text>
+<text x="200" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Scene, presets &amp;</text>
+<text x="200" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">MorphShape SDF</text>
+<g stroke="#606065" stroke-width="3" stroke-linecap="round"><path d="M388 159h24M400 147v24"/></g>
+<rect x="435" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(600 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M-36 -10 0 -28 36 -10 0 8ZM-36 2 0 20 36 2M-36 14 0 32 36 14"/></g>
+<text x="600" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">gpu (default)</text>
+<text x="600" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Cross-platform wgpu</text>
+<text x="600" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">D3D12, Vulkan &amp; Metal</text>
+<g stroke="#606065" stroke-width="3" stroke-linecap="round"><path d="M788 159h24M800 147v24"/></g>
+<rect x="835" y="32" width="330" height="254" rx="24" fill="#fff" stroke="#D2D2D7"/>
+<g transform="translate(1000 102)" fill="none" stroke="#0066CC" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="-34" y="-22" width="44" height="26" rx="13"/><circle cx="24" cy="-9" r="12"/><rect x="-26" y="12" width="52" height="16" rx="8"/></g>
+<text x="1000" y="179" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="-0.6" fill="#1D1D1F">d3d11 (Windows)</text>
+<text x="1000" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">Direct3D 11 BGRA</text>
+<text x="1000" y="250" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="400" letter-spacing="0" fill="#606065">melting &amp; glass-on-glass</text>
+</svg>

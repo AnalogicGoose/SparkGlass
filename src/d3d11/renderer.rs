@@ -7,17 +7,13 @@ use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
 use windows::core::{Error, Result};
 
-use super::shapes::{DROPS, GlintShape};
 use crate::glass::{GlassPreset, GlassSurface};
+use crate::morph::{GlassTone, MORPH_DROPS, MorphShape, shadow_border};
 use glam::vec2;
 
 const VS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vs.cso"));
 const PS_BLUR: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ps_blur.cso"));
 const PS_GLASS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ps_glass.cso"));
-
-/// How far past the canvas the backdrop is read, in DIPs: with a margin around
-/// the glass of about as much again, as far as the frost spreads.
-const BORDER: f32 = 48.0;
 
 /// `lens.hlsl`'s constant buffer.
 #[repr(C)]
@@ -30,7 +26,7 @@ struct Constants {
     dark: f32,
     valid: [f32; 4],
     bar: [f32; 4],
-    drops: [[f32; 4]; DROPS],
+    drops: [[f32; 4]; MORPH_DROPS],
     radius: f32,
     smoothing: f32,
     tint: f32,
@@ -64,16 +60,9 @@ struct Blur {
     valid: [f32; 4],
 }
 
-/// Light or dark glass, and how tinted it is: from clear (0) to tinted (1).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GlintTone {
-    pub dark: bool,
-    pub tint: f32,
-}
-
 /// `GlassPreset::SearchPill`'s glass at `scale` pixels per DIP. Circles and
 /// cards are made of the same; only their outlines differ.
-fn material(tone: GlintTone, scale: f32) -> GlassSurface {
+fn material(tone: GlassTone, scale: f32) -> GlassSurface {
     let size = vec2(400.0, 50.0) * scale; // only the outline, not used here
     GlassPreset::SearchPill.build_surface(0, size / 2.0, size, tone.dark, tone.tint, scale)
 }
@@ -107,7 +96,7 @@ struct Region {
 ///
 /// Sizes are in pixels of the canvas (the part of the window the glass and its
 /// shadow may cover), except where they say DIPs.
-pub struct GlintGlass {
+pub struct D3d11Glass {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
     vs: ID3D11VertexShader,
@@ -124,7 +113,7 @@ pub struct GlintGlass {
     border: u32,
     /// Pixels per DIP.
     scale: f32,
-    pub tone: GlintTone,
+    pub tone: GlassTone,
     /// How far from the glass its shadow has faded out, in DIPs.
     pub shadow_reach: f32,
     /// The same for glass on glass.
@@ -195,13 +184,8 @@ unsafe fn buffer(device: &ID3D11Device, size: usize) -> Result<ID3D11Buffer> {
     made(buffer)
 }
 
-/// How far the backdrop reaches past the canvas on every side, in pixels.
-pub fn border(scale: f32) -> u32 {
-    (BORDER * scale).ceil() as u32
-}
-
-impl GlintGlass {
-    pub fn new(device: &ID3D11Device, tone: GlintTone) -> Result<Self> {
+impl D3d11Glass {
+    pub fn new(device: &ID3D11Device, tone: GlassTone) -> Result<Self> {
         unsafe {
             let context = device.GetImmediateContext()?;
             let (mut vs, mut ps_blur, mut ps_glass) = (None, None, None);
@@ -262,9 +246,9 @@ impl GlintGlass {
 
     /// Gets ready for a canvas of `w` by `h` pixels. The backdrop covers
     /// `covered` (left, top, right, bottom in pixels) of the image, which
-    /// reaches `border(scale)` past the canvas on every side.
+    /// reaches `shadow_border(scale)` past the canvas on every side.
     pub fn prepare(&mut self, w: u32, h: u32, scale: f32, covered: [f32; 4]) -> Result<()> {
-        let border = border(scale);
+        let border = shadow_border(scale);
         let (w, h) = (w + 2 * border, h + 2 * border);
         if self.images.is_none() || self.size != (w, h) {
             let half = (w.div_ceil(2), h.div_ceil(2));
@@ -395,7 +379,7 @@ impl GlintGlass {
 
     /// Draws the glass on `target`, with the canvas's corner at `offset`.
     /// Overwrites every pixel of the canvas there.
-    pub fn draw(&self, shape: &GlintShape, target: &ID3D11Texture2D, offset: POINT) -> Result<()> {
+    pub fn draw(&self, shape: &MorphShape, target: &ID3D11Texture2D, offset: POINT) -> Result<()> {
         let images = self.images.as_ref().ok_or_else(Error::empty)?;
         let mut rtv = None;
         unsafe {
@@ -430,7 +414,7 @@ impl GlintGlass {
     /// canvas's corner is in it. Needed after anything below changes.
     pub fn stack(
         &mut self,
-        shape: &GlintShape,
+        shape: &MorphShape,
         lay: impl FnOnce(&ID3D11Texture2D, f32) -> Result<()>,
     ) -> Result<()> {
         let (w, h) = self.size;
@@ -479,7 +463,7 @@ impl GlintGlass {
     /// `offset` on. Overwrites every pixel there.
     pub fn draw_stacked(
         &self,
-        shape: &GlintShape,
+        shape: &MorphShape,
         target: &ID3D11Texture2D,
         offset: POINT,
         corner: [f32; 2],
@@ -518,7 +502,7 @@ impl GlintGlass {
 
     fn glass(
         &self,
-        shape: &GlintShape,
+        shape: &MorphShape,
         (sharp, frosted): (&Image, &Image),
         rtv: &Option<ID3D11RenderTargetView>,
         offset: [f32; 2],
