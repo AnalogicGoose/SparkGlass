@@ -191,15 +191,7 @@ platform-native view hierarchy
 
 ## 5.1 Windows
 
-Target integration:
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/winui-stack-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/diagrams/winui-stack-light.svg" />
-    <img src="assets/diagrams/winui-stack-light.svg" alt="Windows target integration chain from WinUI 3 down to the DXGI / Windows GPU stack" width="100%" />
-  </picture>
-</p>
+> **Note:** The legacy WinUI 3 + ANGLE (`platform/windows/`) integration was retired in favor of native **`wgpu`** (Direct3D 12 / Vulkan) and optional Direct3D 11 (`feature = "d3d11"`). The text sketch below is kept for historical context.
 
 <details>
 <summary>Text version</summary>

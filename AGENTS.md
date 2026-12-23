@@ -69,7 +69,7 @@ Concretely:
   and `scripts/verify_backends.sh` both pass (or, if the change is an
   intentional visual change, until the goldens are deliberately updated
   *after* a human confirms the new output looks right).
-- A platform integration (Windows/WinUI, in particular) isn't "done" just
+- A platform integration (Windows Direct3D 11, in particular) isn't "done" just
   because the code compiles on a machine that can't run it. If you can't
   run/screenshot it on the real platform yourself, say so explicitly in
   the status doc rather than marking it done. CI on a real runner for that

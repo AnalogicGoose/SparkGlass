@@ -1,6 +1,6 @@
 # SparkGlass — Implementation Status
 
-## Generic multi-part morphing (`v0.6.0`)
+## Generic multi-part morphing (experimental)
 
 `src/morph.rs` replaces the Glint-specific `bar + drops[4]` layout with generic
 `MorphPart` / `MorphShape` primitives (up to `MORPH_MAX_PARTS = 8` rounded
@@ -20,8 +20,8 @@ checks are configured in CI and still need native results and visual review.
 ## Glint Glass (`feature = "glint"`, `src/glint/`)
 
 The glass of Glint, Analogic Goose's Windows launcher, as a second renderer next to the wgpu one.
-Not a phase of the roadmap: it was asked for directly. The WinUI 3 + ANGLE scaffold (Phase 6) stays
-paused and is not involved.
+Not a phase of the roadmap: it was asked for directly. The legacy WinUI 3 + ANGLE scaffold (Phase 6)
+was removed and superseded by `wgpu` + `d3d11`.
 
 - **One material.** `build.rs` restates `src/glass.frag` and `src/blur.frag` in HLSL and compiles
   them with Windows' own compiler. There is no second copy of the material, so a change to those files
@@ -66,7 +66,7 @@ tint is `GlassPreset`'s own and not `Glass::paint`'s slider.
 | 3 | `glow` GL renderer | Done — `src/backend/gl/` |
 | 4 | Standalone windowless-core sandbox + visual regression framework | Done — `examples/sandbox.rs`, `examples/visual_regression.rs` + `scripts/visual_regression.sh` |
 | 5 | Linux (GTK4) integration | Done — `examples/gtk_glarea.rs`, `examples/gtk_glarea_overlay.rs` |
-| 6 | Windows (WinUI 3 + ANGLE) integration | **Paused, deliberately** — Linux-only focus for now per explicit team decision. GitHub Actions CI was removed; see below for what it did prove before being scrapped |
+| 6 | Windows (WinUI 3 + ANGLE) integration | **Removed** — superseded by native `wgpu` (DX12/Vulkan) and `d3d11` (`feature = "d3d11"`) |
 | 7 | GoosicReborn integration | **Active / In Production (Linux)** — powers GoosicReborn's Linux GTK 4 shell; production GL fixes and all 12 `GlassPreset`s are upstreamed into `v0.1.0`; native macOS Liquid Glass parity ships in `v0.2.0`; the toolkit-agnostic glass menu tokens (`spark_glass::menu`, `GlassPreset::Menu`) ship in `v0.3.0` |
 | 8 | Apple Material Fidelity | **Done** — 8.1–8.9 all addressed, see below (8.5/8.8's new knobs are shipped infrastructure, not yet product-tuned beyond "off") |
 | 9 | Container interaction + motion | **Started** — 9.1 (Containers) and 9.5 (Interaction Illumination, surface-level) done; 9.3 (Shared/Merged SDF) working but **WIP, not 100% finished** (visible seam remains — see "Work in Progress" below); 9.2/9.4 not started |
@@ -118,9 +118,8 @@ phase's own section below for full detail.
   independent edge highlights along its original boundary, so a faint
   secondary edge response can show through near the seam. Full
   seamlessness needs both surfaces to cooperate — not done.
-- **Phase 6 — Windows integration.** Paused by explicit team decision
-  (Linux-only focus for now). The WinUI 3 + `SwapChainPanel` scaffold in
-  `platform/windows/` has never been built or run against real Windows.
+- **Phase 6 — Legacy Windows (WinUI 3 + ANGLE) integration.** Removed and
+  superseded by native `wgpu` (DX12/Vulkan) and `d3d11` (`feature = "d3d11"`).
 - **Phase 8.5/8.8 knobs.** `clear_dimming`, `adaptive_response`, and
   `ambient_reflection` all work and are exposed as live sliders in
   `cargo run`'s config panel, but no shipped preset (Clear/White
@@ -375,7 +374,7 @@ Wayland is what this was validated on).
 
 ---
 
-## Phase 6 — Windows (WinUI 3 + ANGLE) integration (paused, deliberately)
+## Phase 6 — Windows (WinUI 3 + ANGLE) integration (removed — superseded by `wgpu` + `d3d11`)
 
 **The team made an explicit call to stop here and focus on Linux only for
 now** — the GitHub Actions Windows CI (`.github/workflows/windows.yml`)

@@ -12,7 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.6.0` ships a pure-CPU core with generic multi-part `MorphShape` SDFs (`MORPH_MAX_PARTS = 8`), cross-platform GPU morphing in the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer sharing the same unified shader. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+`v0.5.0` is the latest stable release. On **`experimental`** (`0.6.0-alpha.1`, `tag = "latest-experimental"`), SparkGlass introduces generic multi-part `MorphShape` SDFs (`MORPH_MAX_PARTS = 8`), cross-platform GPU morphing in the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer sharing the same unified shader. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
 
 ## Install & Release Channels
 
@@ -23,7 +23,7 @@ Pick either a moving channel tag or an exact release tag in `Cargo.toml`:
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest" }
 
 # Pinned stable release
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.6.0" }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.5.0" }
 
 # Latest experimental snapshot (auto-updated on every push to `experimental`)
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest-experimental" }
