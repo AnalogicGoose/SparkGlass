@@ -3,7 +3,7 @@
 | Branch | Purpose |
 | --- | --- |
 | `main` | Holds released, shippable versions and remains the default branch. |
-| `develop` | Production integration trunk for verified crate APIs, shaders, GL backend, FFI, and docs. |
+| `develop` | Production integration trunk for verified crate APIs, shaders, `wgpu`/`glint` renderers, and docs. |
 | `experimental` | R&D playground for unfinished material/motion work and prototype backends. |
 
 <p align="center">
@@ -51,17 +51,29 @@ and rewriting their history breaks every other clone.
 
 Deploy to `main` through a pull request from `develop` once the verification gates below pass.
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) automatically tags the merge
-(`v<version>`), verifies the release tree across Linux/macOS/Windows, builds the Linux C ABI
-archive and `.crate` package, and opens a draft GitHub Release — see [RELEASING.md](RELEASING.md).
+(`v<version>`), verifies the release tree across Linux/macOS/Windows (including `glint` on
+Windows), builds the `.crate` package, and opens a draft GitHub Release — see
+[RELEASING.md](RELEASING.md).
 
 An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge the fix into
 `main`, then merge `main` back into `develop` and `experimental` so the fix is not lost.
 
-## CI & automated pruning
+## CI, branch protection & automated pruning
 
 - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pull requests and pushes to
-  `main`, `develop`, and `experimental` (`rust-matrix` on Linux/macOS/Windows, `linux-c-abi`
-  with `c_smoke` + `test-features`, and `package`).
+  `main`, `develop`, and `experimental`:
+  - `lint` (`cargo fmt --all -- --check`, `cargo clippy --lib --no-default-features`,
+    `cargo clippy --all-targets`)
+  - `rust-matrix` on Linux/macOS/Windows (tests across feature tiers, Windows `glint` tests +
+    clippy, dependency hygiene, and `offscreen` render checks on Linux/Windows)
+  - `package` (`cargo package` plus verification that `LICENSE` and `LICENSE-COMMERCIAL.md` are
+    bundled)
+  - `CI Gate` aggregate status check used by branch protection.
+- **Branch protection:**
+  - `main`: PR required, required check `CI Gate` (up to date / strict), conversation resolution,
+    no force-push, no deletion.
+  - `develop`: PR required, required check `CI Gate`, no force-push, no deletion.
+  - `experimental`: no force-push, no deletion (direct pushes allowed for R&D).
 - [`.github/workflows/prune-branches.yml`](../.github/workflows/prune-branches.yml) runs weekly
   to prune merged work branches older than 7 days while protecting `main`, `develop`,
   `experimental`, and open PR branches.
@@ -69,14 +81,17 @@ An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge
 ## Verification gates
 
 - **Before merging into `develop`:**
-  - Feature-matrix builds and tests pass with zero warnings (`--no-default-features`, default
-    `gl`, `--features ffi`, `--all-features`).
-  - `bash scripts/verify_backends.sh` passes all checks.
-  - `bash scripts/visual_regression.sh` passes (or any intentional visual diff has explicit human
-    sign-off before updating goldens with `--update`).
+  - `cargo fmt --all -- --check` passes.
+  - `cargo clippy` passes with `-D warnings` (`--no-default-features`, default `--all-targets`,
+    and `--features glint` on Windows).
+  - Unit tests pass across `--no-default-features`, default `--all-targets`, and Windows
+    `--features glint`.
+  - `CI Gate` passes on the pull request.
 - **Before merging into `main`:**
-  - `cargo package -p spark_glass` builds cleanly standalone.
-  - Release version and status docs are current.
+  - `cargo package -p spark_glass` builds cleanly standalone and bundles `LICENSE` and
+    `LICENSE-COMMERCIAL.md`.
+  - Release version, `docs/RELEASE_<version>.md`, and status docs are current.
+  - `CI Gate` passes on the pull request.
 
 ## Keeping the local clone tidy
 

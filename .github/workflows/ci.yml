@@ -8,9 +8,12 @@ on:
         - cron: "17 4 * * 1"
     workflow_dispatch:
 
+permissions:
+    contents: read
+
 concurrency:
     group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
     IS_CACHE_WRITER: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
@@ -19,6 +22,7 @@ jobs:
     guard:
         name: Decide what to build
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         outputs:
             run_code: ${{ steps.paths.outputs.run_code }}
         steps:
@@ -52,6 +56,10 @@ jobs:
                   RUN_CODE=false
                   while IFS= read -r -d '' FILE; do
                       case "$FILE" in
+                          LICENSE|LICENSE-*)
+                              RUN_CODE=true
+                              break
+                              ;;
                           docs/*) continue ;;
                       esac
                       if [[ "$FILE" != */* && "$FILE" == *.md ]]; then
@@ -62,10 +70,30 @@ jobs:
                   done < <(git diff --name-only --no-renames -z "$BEFORE" HEAD)
                   echo "run_code=$RUN_CODE" >> "$GITHUB_OUTPUT"
 
+    lint:
+        name: Format & Clippy
+        needs: guard
+        if: needs.guard.outputs.run_code == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ env.IS_CACHE_WRITER }}
+
+            - run: cargo fmt --all -- --check
+            - run: cargo clippy --lib --no-default-features -- -D warnings
+            - run: cargo clippy --all-targets -- -D warnings
+
     rust-matrix:
         name: Rust (${{ matrix.os }})
         needs: guard
         if: needs.guard.outputs.run_code == 'true'
+        timeout-minutes: 25
         strategy:
             fail-fast: false
             matrix:
@@ -77,6 +105,8 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
             - uses: Swatinem/rust-cache@v2
               with:
                   save-if: ${{ env.IS_CACHE_WRITER }}
@@ -88,6 +118,7 @@ jobs:
               run: |
                   cargo test --lib --no-default-features --features glint
                   cargo test --all-targets --features glint
+                  cargo clippy --all-targets --features glint -- -D warnings
             - name: Check backend dependencies
               run: |
                   cargo tree -e normal,features > dependencies.txt
@@ -105,16 +136,62 @@ jobs:
               with:
                   name: glass-${{ runner.os }}
                   path: frame.ppm
+                  retention-days: 14
 
     package:
         name: Cargo package verification
         needs: guard
         if: needs.guard.outputs.run_code == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v4
             - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
             - uses: Swatinem/rust-cache@v2
               with:
                   save-if: ${{ env.IS_CACHE_WRITER }}
             - run: cargo package
+            - name: Verify license files are bundled
+              run: |
+                  set -euo pipefail
+                  CRATE=$(ls target/package/spark_glass-*.crate | head -n 1)
+                  echo "Checking $CRATE"
+                  tar -tzf "$CRATE" | grep -q '/LICENSE$'
+                  tar -tzf "$CRATE" | grep -q '/LICENSE-COMMERCIAL\.md$'
+
+    ci-gate:
+        name: CI Gate
+        needs: [guard, lint, rust-matrix, package]
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Require all CI jobs to succeed
+              env:
+                  GUARD_RESULT: ${{ needs.guard.result }}
+                  RUN_CODE: ${{ needs.guard.outputs.run_code }}
+                  LINT_RESULT: ${{ needs.lint.result }}
+                  MATRIX_RESULT: ${{ needs.rust-matrix.result }}
+                  PACKAGE_RESULT: ${{ needs.package.result }}
+              run: |
+                  set -euo pipefail
+                  echo "guard=$GUARD_RESULT run_code=$RUN_CODE lint=$LINT_RESULT matrix=$MATRIX_RESULT package=$PACKAGE_RESULT"
+                  if [ "$GUARD_RESULT" != "success" ]; then
+                      echo "::error::Guard job failed ($GUARD_RESULT)."
+                      exit 1
+                  fi
+                  if [ "$RUN_CODE" = "false" ]; then
+                      echo "Docs-only change; skipping heavy build jobs."
+                      exit 0
+                  fi
+                  for PAIR in "lint:$LINT_RESULT" "rust-matrix:$MATRIX_RESULT" "package:$PACKAGE_RESULT"; do
+                      NAME="${PAIR%%:*}"
+                      RES="${PAIR#*:}"
+                      if [ "$RES" != "success" ]; then
+                          echo "::error::Required job '$NAME' did not succeed ($RES)."
+                          exit 1
+                      fi
+                  done
+                  echo "All required CI jobs succeeded."

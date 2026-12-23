@@ -17,6 +17,7 @@ permissions:
 jobs:
     prune:
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         steps:
             - uses: actions/checkout@v4
               with:
@@ -32,10 +33,21 @@ jobs:
                   OPEN_REFS=$(gh pr list --state open --limit 1000 --json headRefName,baseRefName \
                       --jq '.[] | .headRefName, .baseRefName' || true)
 
-                  git for-each-ref --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin |
+                  {
+                      echo "### Pruned branches report"
+                      echo ""
+                      if [ "$DRY_RUN" = true ]; then
+                          echo "_Mode: dry run_"
+                      else
+                          echo "_Mode: live delete_"
+                      fi
+                      echo ""
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+                  FOUND=false
                   while read -r SHA BRANCH; do
                       case "$BRANCH" in
-                          feature/*|fix/*|exp/*|docs/*|refactor/*|release/*|hotfix/*) ;;
+                          feature/*|fix/*|exp/*|docs/*|refactor/*|release/*|hotfix/*|chore/*|design/*) ;;
                           *) continue ;;
                       esac
                       if grep -Fxq -- "$BRANCH" <<< "$OPEN_REFS"; then
@@ -50,14 +62,21 @@ jobs:
 
                       for PARENT in develop main experimental; do
                           if git merge-base --is-ancestor "$SHA" "origin/$PARENT" 2>/dev/null; then
+                              FOUND=true
                               if [ "$DRY_RUN" = true ]; then
-                                  echo "would delete $BRANCH ($SHA), contained in $PARENT"
+                                  LINE="- would delete \`$BRANCH\` (\`$SHA\`), contained in \`$PARENT\`"
                               else
-                                  echo "delete $BRANCH ($SHA), contained in $PARENT"
+                                  LINE="- deleted \`$BRANCH\` (\`$SHA\`), contained in \`$PARENT\`"
                                   git push --quiet --force-with-lease="refs/heads/$BRANCH:$SHA" \
                                       origin ":refs/heads/$BRANCH"
                               fi
+                              echo "$LINE"
+                              echo "$LINE" >> "$GITHUB_STEP_SUMMARY"
                               break
                           fi
                       done
-                  done
+                  done < <(git for-each-ref --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin)
+
+                  if [ "$FOUND" = false ]; then
+                      echo "No stale merged branches found." | tee -a "$GITHUB_STEP_SUMMARY"
+                  fi
