@@ -6,7 +6,7 @@
 //! shadow around the pop-up surface — is described here as plain numbers and
 //! straight-alpha sRGB colours (`Vec4` = r, g, b, a in `0.0..=1.0`). Nothing in
 //! this module knows about a toolkit: a GTK host turns it into CSS (see
-//! [`css_rgba`]), a WinUI or C++ host into its own brushes and margins.
+//! [`css_rgba`]), a GPUI, Direct2D, or C++ host into its own brushes and margins.
 //!
 //! The values are the ones GoosicReborn's Linux shell shipped for its glass
 //! menus (GoosicReborn PR 370), matched by eye against macOS's own menus. They

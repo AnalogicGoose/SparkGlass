@@ -26,11 +26,9 @@ layout(set = 0, binding = 0, std140) uniform Params {
     float u_interaction;
     float u_detail;
     float u_opacity;
-    float u_merge;
-    vec2 u_merge_center;
-    vec2 u_merge_size;
-    float u_merge_radius;
-    float u_merge_smoothing;
+    float u_part_count;
+    vec4 u_part_rect[8];
+    vec4 u_part_style[8];
 };
 layout(set = 0, binding = 1) uniform texture2D u_scene;
 layout(set = 0, binding = 2) uniform texture2D u_scene_blur;
@@ -207,39 +205,59 @@ float sd_shape_ex(vec2 p, vec2 half_size, float radius, float smoothing) {
     return min(max(q.x, q.y), 0.0) + corner - r;
 }
 
-// This surface's own shape, using its own u_smoothing — every call site in
-// this file went through this one function until Phase 9.3 added
-// merged_sd_shape() below; kept as a thin wrapper so nothing else has to
-// change.
-float sd_shape(vec2 p, vec2 half_size, float radius) {
-    return sd_shape_ex(p, half_size, radius, u_smoothing);
+// Multi-part morph SDF globals populated in main() for the current pixel.
+vec2 g_center = vec2(0.0);
+vec2 g_size = vec2(0.0);
+float g_radius = 0.0;
+float g_smoothing = 0.0;
+float g_capsule = 0.0;
+float g_merging = 0.0;
+
+float smooth_union_sd(float a, float b, float k) {
+    if (k < 1e-3) {
+        return min(a, b);
+    }
+    float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-// Phase 9.3 — Shared/Merged SDF. Drop-in replacement for sd_shape() used
-// everywhere in this file: at u_merge = 0 this returns exactly
-// sd_shape(p, half_size, radius) (`h` collapses `merged` to `sd_a`, then
-// `mix(sd_a, merged, 0.0)` returns `sd_a` unchanged), so every caller —
-// coverage, the surface normal, the outline ring, the drop shadow, the
-// inner-glow rim — automatically follows the merged silhouette once a
-// host sets u_merge > 0, without each needing its own merge-aware logic.
-// `p` may already carry a per-effect offset/spread (e.g. layer_outline's
-// ring variants) — `p + u_center - u_merge_center` re-expresses that same
-// local offset relative to shape B's own center, so the blend is
-// consistent across every variant this function gets called with.
-float merged_sd_shape(vec2 p, vec2 half_size, float radius) {
-    float sd_a = sd_shape(p, half_size, radius);
-    if (u_merge <= 0.0) {
-        return sd_a;
+float sd_part(vec2 q, vec4 rect, vec4 style) {
+    vec2 p = q - rect.xy;
+    float short_side = min(rect.z, rect.w);
+    if (abs(rect.z - rect.w) < 1e-4 && style.x >= short_side && style.y <= 1e-4) {
+        return length(p) - short_side;
     }
-    vec2 p_b = p + u_center - u_merge_center;
-    float sd_b = sd_shape_ex(p_b, u_merge_size * 0.5, u_merge_radius, u_merge_smoothing);
-    // Polynomial smooth-min (Inigo Quilez) — k is the blend radius in px,
-    // fixed rather than tunable for now since it's a visual constant, not
-    // a per-material knob; revisit if a product needs it configurable.
-    float k = 40.0;
-    float h = clamp(0.5 + 0.5 * (sd_b - sd_a) / k, 0.0, 1.0);
-    float merged = mix(sd_b, sd_a, h) - k * h * (1.0 - h);
-    return mix(sd_a, merged, u_merge);
+    float d = sd_shape_ex(p, rect.zw, style.x, style.y);
+    if (style.z > 0.0) {
+        d = mix(d, sd_shape_ex(p, rect.zw, short_side, 0.0), style.z);
+    }
+    return d;
+}
+
+float eval_parts_sd(vec2 q) {
+    float d = sd_part(q, u_part_rect[0], u_part_style[0]);
+    int count = int(u_part_count + 0.5);
+    for (int i = 1; i < 8; i++) {
+        if (i >= count) {
+            break;
+        }
+        d = smooth_union_sd(d, sd_part(q, u_part_rect[i], u_part_style[i]), u_part_style[i].w);
+    }
+    return d;
+}
+
+// This surface's own shape, using the active g_smoothing.
+float sd_shape(vec2 p, vec2 half_size, float radius) {
+    return sd_shape_ex(p, half_size, radius, g_smoothing);
+}
+
+// Unified SDF entry point: evaluates the multi-part morph field when
+// u_part_count >= 0.5, otherwise falls back to the single surface shape.
+float merged_sd_shape(vec2 p, vec2 half_size, float radius) {
+    if (u_part_count >= 0.5) {
+        return eval_parts_sd(p + g_center);
+    }
+    return sd_shape(p, half_size, radius);
 }
 
 // Native draws the capsule from a flattened path. Where the eased join
@@ -261,7 +279,7 @@ const float CORNER_GAP_SMOOTHING = 0.6;
 float corner_fix(vec2 p, vec2 half_size, float radius, float smoothing) {
     float short_side = min(half_size.x, half_size.y);
     float r = clamp(radius * (1.0 + smoothing), 0.0, short_side);
-    if (u_merge > 0.0 || r <= 0.0 || radius >= short_side) return 0.0;
+    if (g_merging > 0.0 || r <= 0.0 || radius >= short_side) return 0.0;
     vec2 q = abs(p) - half_size + r;
     if (q.x <= 0.0 || q.y <= 0.0) return 0.0;
     float n = 2.0 + 2.4 * smoothing;
@@ -282,7 +300,7 @@ float corner_fix(vec2 p, vec2 half_size, float radius, float smoothing) {
 
 float join_chord(vec2 p, vec2 half_size, float radius) {
     float short_side = min(half_size.x, half_size.y);
-    if (u_merge > 0.0 || radius < short_side) {
+    if (g_merging > 0.0 || radius < short_side) {
         return 0.0;
     }
     float r = short_side;
@@ -321,8 +339,8 @@ vec2 screen_uv(vec2 px) {
 vec2 shape_normal(vec2 p, vec2 half_size) {
     vec2 e = vec2(0.5, 0.0);
     vec2 n2 = vec2(
-        merged_sd_shape(p + e.xy, half_size, u_radius) - merged_sd_shape(p - e.xy, half_size, u_radius),
-        merged_sd_shape(p + e.yx, half_size, u_radius) - merged_sd_shape(p - e.yx, half_size, u_radius)
+        merged_sd_shape(p + e.xy, half_size, g_radius) - merged_sd_shape(p - e.xy, half_size, g_radius),
+        merged_sd_shape(p + e.yx, half_size, g_radius) - merged_sd_shape(p - e.yx, half_size, g_radius)
     );
     float n2_len = length(n2);
     return n2_len > 1e-5 ? n2 / n2_len : vec2(0.0);
@@ -374,7 +392,7 @@ vec3 sample_soft(vec2 px, vec2 offset) {
 // Sizes are compared at the calibration scale, like the compact factor in
 // layer_glass: 0 for a 640x498 panel, 1 for a 380x88 control.
 float compact_amount() {
-    return 1.0 - smoothstep(88.0, 498.0, min(u_size.x, u_size.y) / calibration_scale());
+    return 1.0 - smoothstep(88.0, 498.0, min(g_size.x, g_size.y) / calibration_scale());
 }
 
 float layer_shadow(vec2 p, vec2 half_size, float coverage) {
@@ -384,7 +402,7 @@ float layer_shadow(vec2 p, vec2 half_size, float coverage) {
     float panel = mix(PANEL_LIGHT_SHADOW_OPACITY, PANEL_DARK_SHADOW_OPACITY, u_tint_mode);
     float opacity = reg_amt * mix(panel, CONTROL_SHADOW_OPACITY, compact);
     float sigma = mix(PANEL_SHADOW_SIGMA, CONTROL_SHADOW_SIGMA, compact) * scale;
-    float sd = merged_sd_shape(p - vec2(0.0, SHADOW_OFFSET * scale), half_size, u_radius);
+    float sd = merged_sd_shape(p - vec2(0.0, SHADOW_OFFSET * scale), half_size, g_radius);
     return u_shadow * opacity * blurred_coverage(sd, sigma) * (1.0 - coverage);
 }
 
@@ -665,11 +683,50 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, vec2 n2) {
 }
 
 void main() {
-    vec2 half_size = u_size * 0.5;
-    vec2 p = v_px - u_center;
-    float sd = merged_sd_shape(p, half_size, u_radius);
-    float chord = join_chord(p, half_size, u_radius);
-    float sd_fill = sd + corner_fix(p, half_size, u_radius, u_smoothing);
+    if (u_part_count >= 0.5) {
+        g_center = u_part_rect[0].xy;
+        g_size = u_part_rect[0].zw * 2.0;
+        g_radius = u_part_style[0].x;
+        g_smoothing = u_part_style[0].y;
+        g_capsule = u_part_style[0].z;
+        g_merging = 0.0;
+        float d = sd_part(v_px, u_part_rect[0], u_part_style[0]);
+        int count = int(u_part_count + 0.5);
+        for (int i = 1; i < 8; i++) {
+            if (i >= count) {
+                break;
+            }
+            float k = u_part_style[i].w;
+            float e = sd_part(v_px, u_part_rect[i], u_part_style[i]);
+            float share = k < 1e-3
+                ? (e < d ? 1.0 : 0.0)
+                : 1.0 - clamp(0.5 + 0.5 * (e - d) / k, 0.0, 1.0);
+            g_center = mix(g_center, u_part_rect[i].xy, share);
+            g_size = mix(g_size, u_part_rect[i].zw * 2.0, share);
+            g_radius = mix(g_radius, u_part_style[i].x, share);
+            g_smoothing = mix(g_smoothing, u_part_style[i].y, share);
+            g_capsule = mix(g_capsule, u_part_style[i].z, share);
+            if (share > 0.0 && share < 1.0) {
+                g_merging = 1.0;
+            }
+            d = smooth_union_sd(d, e, k);
+        }
+    } else {
+        g_center = u_center;
+        g_size = u_size;
+        g_radius = u_radius;
+        g_smoothing = u_smoothing;
+        g_capsule = 1.0;
+        g_merging = 0.0;
+    }
+
+    vec2 half_size = g_size * 0.5;
+    vec2 p = v_px - g_center;
+    float sd = merged_sd_shape(p, half_size, g_radius);
+    float chord = u_part_count >= 0.5
+        ? g_capsule * join_chord(p, half_size, min(half_size.x, half_size.y))
+        : join_chord(p, half_size, g_radius);
+    float sd_fill = sd + corner_fix(p, half_size, g_radius, g_smoothing);
     float sd_edge = sd_fill + JOIN_CHORD_DEPTH * chord;
     float coverage = hard_coverage(sd_edge);
     g_light_scale = coverage > 0.0 ? hard_coverage(sd_fill + chord) / coverage : 1.0;

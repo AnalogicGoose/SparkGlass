@@ -12,7 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.5.0` ships a pure-CPU core (including `MorphShape` SDFs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+`v0.5.0` is the latest stable release. On **`experimental`** (`0.6.0-alpha.1`, `tag = "latest-experimental"`), SparkGlass introduces generic multi-part `MorphShape` SDFs (`MORPH_MAX_PARTS = 8`), cross-platform GPU morphing in the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer sharing the same unified shader. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
 
 ## Install & Release Channels
 
@@ -40,9 +40,9 @@ spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "late
 
 | Feature | Default | Dependencies | What It Provides |
 | --- | --- | --- | --- |
-| *(none)* (`default-features = false`) | — | `glam` | Pure CPU core: `GlassScene`, 13 `GlassPreset`s, `Glass`, `MenuStyle`, `MorphShape`, `GlassTone`, `shadow_border` |
-| `gpu` | **Yes** | `wgpu` | Cross-platform `GlassRenderer` (Direct3D 12, Vulkan, Metal) and re-exported `spark_glass::wgpu` |
-| `d3d11` | No | `windows` (Windows only) | `D3d11Glass` Direct3D 11 renderer: premultiplied BGRA output, melting `MorphShape`s, and glass-on-glass stacking |
+| *(none)* (`default-features = false`) | — | `glam` | Pure CPU core: `GlassScene`, 13 `GlassPreset`s, `Glass`, `MenuStyle`, `MorphPart`, `MorphShape`, `GlassTone`, `shadow_border` |
+| `gpu` | **Yes** | `wgpu` | Cross-platform `GlassRenderer` (Direct3D 12, Vulkan, Metal) with multi-part `MorphShape` rendering and re-exported `spark_glass::wgpu` |
+| `d3d11` | No | `windows` (Windows only) | `D3d11Glass` Direct3D 11 renderer: premultiplied BGRA output, multi-part `MorphShape` rendering, and glass-on-glass stacking |
 
 ## Try it
 
@@ -86,24 +86,29 @@ strongest tint. Light and dark appearances use separate curves.
 Clear controls and sidebars keep their own appearance. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
-## Morphing Shapes (Core CPU)
+## Morphing Shapes (Cross-Platform)
 
-`MorphShape` lives in the core crate (`src/morph.rs`) and depends only on `glam`,
-so it works on every platform with `--no-default-features` for layout, animation,
-and hit-testing:
+`MorphPart` and `MorphShape` live in the core crate (`src/morph.rs`) and depend
+only on `glam`, so layout, animation, and hit-testing work everywhere with
+`--no-default-features`. Both GPU backends (`wgpu` and Windows `d3d11`) evaluate
+the exact same multi-part SDF directly from `src/glass.frag` — combine up to
+`MORPH_MAX_PARTS` (8) rounded rectangles, panels, pills, or circles with
+per-part smooth unions:
 
 ```rust
-use spark_glass::{MORPH_DROPS, MorphShape, glam::vec2};
+use spark_glass::{Glass, MorphPart, MorphShape, glam::vec2};
 
-// A bar with up to `MORPH_DROPS` (4) drops melting smoothly into its outline.
-let shape = MorphShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), 1.0)
-    .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
+// Combine any primitives: two pills melting like a toolbar, or a circle joining a panel.
+let left = MorphPart::pill(vec2(120.0, 65.0), vec2(140.0, 48.0));
+let right = MorphPart::pill(vec2(276.0, 65.0), vec2(140.0, 48.0)).with_melt(40.0);
+let shape = MorphShape::from_parts(&[left, right], 1.0);
 
-let inside = shape.distance(vec2(255.0, 65.0)) < 0.0;
+let inside = shape.distance(vec2(198.0, 65.0)) < 0.0;
+let surface = Glass::Control.paint_morph(&shape, [0.0, 0.0, 512.0, 256.0], false, 0.5);
 ```
 
-Use `MorphShape::growing` to morph continuously between a pill and a card with
-smooth corners.
+Use `MorphShape::growing` (or `MorphPart::growing`) to morph continuously
+between a pill and a card with smooth corners.
 
 ## Render a frame
 
@@ -166,9 +171,9 @@ glass.prepare(width, height, scale, covered)?;
 let backdrop = glass.backdrop();
 glass.blur();
 
-// Each frame: a bar, and a drop that melts into it as it comes near.
+// Each frame: any combination of pills, panels, circles, or rounded rects.
 let shape = MorphShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), scale)
-    .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
+    .with_circle(vec2(505.0, 65.0), 25.0, 40.0);
 glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
 ```
 

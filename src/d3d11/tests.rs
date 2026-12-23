@@ -132,14 +132,27 @@ fn panel() -> MorphShape {
 
 #[test]
 fn the_shader_draws_the_outline_rust_computes() {
-    let melting = (0..MORPH_DROPS).fold(bar(), |shape, i| {
+    let melting = (0..4).fold(bar(), |shape, i| {
         let gap = [-20.0, 8.0, 60.0, 120.0][i];
-        shape.with_drop(i, vec2(495.0 + gap, 65.0), 25.0, 40.0)
+        shape.with_circle(vec2(495.0 + gap, 65.0), 25.0, 40.0)
     });
+    let toolbar = MorphShape::pill(vec2(200.0, 120.0), vec2(180.0, 50.0), 1.0).with_pill(
+        vec2(400.0, 120.0),
+        vec2(180.0, 50.0),
+        40.0,
+    );
+    let popover = MorphShape::circle(vec2(160.0, 120.0), 30.0, 1.0).with_panel(
+        vec2(300.0, 200.0),
+        vec2(240.0, 160.0),
+        22.0,
+        40.0,
+    );
     let growing = MorphShape::growing(vec2(255.0, 72.0), vec2(430.0, 64.0), 50.0, 22.0, 1.0);
     for (name, shape) in [
         ("bar", bar()),
         ("melting", melting),
+        ("toolbar", toolbar),
+        ("popover", popover),
         ("growing", growing),
         ("panel", panel()),
     ] {
@@ -341,15 +354,17 @@ const TONES: [(bool, f32); 4] = [(false, 1.0), (true, 1.0), (false, 0.0), (false
 /// part in.
 #[cfg(feature = "gpu")]
 fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGlass {
-    let [x, y, hx, hy] = shape.bar;
-    let size = vec2(hx, hy) * 2.0;
+    let bounds = shape.bounds();
+    let size = vec2(bounds[2].max(1.0), bounds[3].max(1.0));
     let built = preset.build_surface(0, size / 2.0, size, tone.dark, tone.tint, 1.0);
-    let shape_px = [x - hx + B as f32, y - hy + B as f32, size.x, size.y];
-    PaintGlass {
-        shape: shape_px,
-        clip: [0.0, 0.0, IW as f32, IH as f32],
-        corner_radius: shape.radius,
-        params: GlassParams {
+    let mut shifted = *shape;
+    for part in shifted.parts_mut() {
+        part.center += vec2(B as f32, B as f32);
+    }
+    PaintGlass::from_morph(
+        &shifted,
+        [0.0, 0.0, IW as f32, IH as f32],
+        GlassParams {
             smoothing: built.geometry.smoothing(),
             refraction: built.optics.refraction_strength,
             depth: built.optics.depth,
@@ -372,7 +387,7 @@ fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGla
             sidebar_page: None,
             opacity: 1.0,
         },
-    }
+    )
 }
 
 /// The largest difference in any channel, and the mean, over `ours` where
@@ -411,10 +426,18 @@ fn difference(
 fn it_is_the_same_glass_as_the_wgpu_renderers() {
     let backdrop = busy();
     let circle = MorphShape::pill(vec2(505.0, 65.0), vec2(50.0, 50.0), 1.0);
+    let melting = bar().with_circle(vec2(503.0, 65.0), 25.0, 40.0);
+    let toolbar = MorphShape::pill(vec2(200.0, 120.0), vec2(180.0, 50.0), 1.0).with_pill(
+        vec2(400.0, 120.0),
+        vec2(180.0, 50.0),
+        40.0,
+    );
     for (name, shape, preset) in [
         ("bar", bar(), GlassPreset::SearchPill),
         ("circle", circle, GlassPreset::Circle),
         ("panel", panel(), GlassPreset::Card),
+        ("melting", melting, GlassPreset::SearchPill),
+        ("toolbar", toolbar, GlassPreset::SearchPill),
     ] {
         for (dark, tint) in TONES {
             let tone = GlassTone { dark, tint };

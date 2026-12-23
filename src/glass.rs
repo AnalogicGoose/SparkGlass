@@ -1,6 +1,6 @@
 //! Platform-neutral SparkGlass vocabulary.
 //!
-//! This module deliberately has no knowledge of Macroquad, WinUI, GTK, or a
+//! This module deliberately has no knowledge of Macroquad, GPUI, GTK, Direct2D, or a
 //! GPU API.  A product UI requests a semantic `GlassStyle`; a platform
 //! renderer maps it to the native compositor/effect pipeline it supports.
 #![allow(dead_code)] // Public semantic vocabulary is consumed by future UI backends.
