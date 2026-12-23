@@ -126,7 +126,7 @@ mod frames {
             // Less and less as the drop goes under, or it would swell the bar.
             let showing = ((gaps[i] + BAR) / BAR).clamp(0.0, 1.0);
             let melt = 60.0 * showing * showing * (3.0 - 2.0 * showing);
-            shape.with_drop(i, at, BAR / 2.0, if moment == 0 { 0.0 } else { melt })
+            shape.with_circle(at, BAR / 2.0, if moment == 0 { 0.0 } else { melt })
         })
     }
 

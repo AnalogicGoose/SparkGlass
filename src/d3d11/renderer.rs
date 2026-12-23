@@ -8,14 +8,14 @@ use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SA
 use windows::core::{Error, Result};
 
 use crate::glass::{GlassPreset, GlassSurface};
-use crate::morph::{GlassTone, MORPH_DROPS, MorphShape, shadow_border};
+use crate::morph::{GlassTone, MORPH_MAX_PARTS, MorphShape, shadow_border};
 use glam::vec2;
 
 const VS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vs.cso"));
 const PS_BLUR: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ps_blur.cso"));
 const PS_GLASS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ps_glass.cso"));
 
-/// `lens.hlsl`'s constant buffer.
+/// `lens.hlsl`'s constant buffer (384 bytes, 16-byte aligned).
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct Constants {
@@ -25,10 +25,9 @@ struct Constants {
     reach: f32,
     dark: f32,
     valid: [f32; 4],
-    bar: [f32; 4],
-    drops: [[f32; 4]; MORPH_DROPS],
-    radius: f32,
-    smoothing: f32,
+    part_rect: [[f32; 4]; MORPH_MAX_PARTS],
+    part_style: [[f32; 4]; MORPH_MAX_PARTS],
+    part_count: f32,
     tint: f32,
     refraction: f32,
     depth: f32,
@@ -44,10 +43,12 @@ struct Constants {
     clear_dimming: f32,
     adaptive_response: f32,
     ambient_reflection: f32,
-    capsule: f32,
     stacked: f32,
     veil: f32,
+    _pad: [f32; 2],
 }
+
+const _: () = assert!(size_of::<Constants>() == 384);
 
 /// `blur.hlsl`'s constant buffer.
 #[repr(C)]
@@ -516,7 +517,13 @@ impl D3d11Glass {
         // A pop scales the glass whole, lens and all.
         let pop = shape.scale / self.scale;
         let border = self.border as f32;
-        let moved = |[x, y, a, b]: [f32; 4]| [x + border, y + border, a, b];
+        let (part_count, part_rect, part_style) = if shape.is_empty() {
+            let mut rects = [[0.0; 4]; MORPH_MAX_PARTS];
+            rects[0] = [-1e5, -1e5, 0.0, 0.0];
+            (1.0, rects, [[0.0; 4]; MORPH_MAX_PARTS])
+        } else {
+            shape.pack_gpu([border, border])
+        };
         let (w, h) = (self.size.0 as f32, self.size.1 as f32);
         let canvas = region.size;
         let constants = Constants {
@@ -526,10 +533,9 @@ impl D3d11Glass {
             reach: region.reach,
             dark: glass.material.dark_tint as u8 as f32,
             valid: self.valid,
-            bar: moved(shape.bar),
-            drops: shape.drops.map(moved),
-            radius: shape.radius,
-            smoothing: shape.smoothing,
+            part_rect,
+            part_style,
+            part_count,
             tint: glass.material.tint_opacity,
             refraction: glass.optics.refraction_strength,
             depth: glass.optics.depth * pop,
@@ -545,13 +551,13 @@ impl D3d11Glass {
             clear_dimming: glass.material.clear_dimming,
             adaptive_response: glass.material.adaptive_response,
             ambient_reflection: glass.material.ambient_reflection,
-            capsule: shape.capsule,
             stacked: region.stacked as u8 as f32,
             veil: if region.stacked && tone.dark {
                 self.stacked_veil
             } else {
                 0.0
             },
+            _pad: [0.0; 2],
         };
         self.pass(
             (&self.constants, &constants),

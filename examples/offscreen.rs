@@ -1,4 +1,4 @@
-use spark_glass::{Glass, GlassRenderer, wgpu::*};
+use spark_glass::{Glass, GlassRenderer, MorphPart, MorphShape, glam::vec2, wgpu::*};
 use std::sync::Arc;
 
 fn main() {
@@ -52,10 +52,14 @@ fn main() {
     };
     queue.write_texture(frame.as_image_copy(), &pixels, layout, size);
     let mut encoder = device.create_command_encoder(&Default::default());
+    let morph_a = MorphPart::pill(vec2(390., 230.), vec2(90., 36.));
+    let morph_b = MorphPart::circle(vec2(465., 230.), 18.).with_melt(32.);
+    let morph = MorphShape::from_parts(&[morph_a, morph_b], 1.);
     let layers = [
         Glass::Sidebar.paint([0., 0., 150., 256.], 1., true, 0.5, [0.1; 3]),
         Glass::Card.paint([190., 30., 280., 160.], 1., true, 0.5, [0.1; 3]),
         Glass::PlayerPill.paint([90., 155., 340., 68.], 1., false, 0.75, [0.1; 3]),
+        Glass::Control.paint_morph(&morph, [0., 0., 512., 256.], false, 0.5),
     ];
     renderer.begin_frame(size.width, size.height, layers.len());
     for (i, layer) in layers.iter().enumerate() {
@@ -103,7 +107,14 @@ fn main() {
     output.slice(..).map_async(MapMode::Read, |r| r.unwrap());
     instance.poll_all(true);
     let data = output.slice(..).get_mapped_range().unwrap();
-    for (x, y) in [(70, 100), (280, 90), (260, 190)] {
+    let bridge = vec2(441., 230.);
+    assert!(
+        morph_a.distance(bridge) > 0.
+            && morph_b.distance(bridge) > 0.
+            && morph.distance(bridge) < -1.,
+        "bridge point should lie strictly inside the smooth-union neck"
+    );
+    for (x, y) in [(70, 100), (280, 90), (260, 190), (441, 230)] {
         let i = (y * 512 + x) * 4;
         assert_ne!(&data[i..i + 3], &pixels[i..i + 3]);
     }
