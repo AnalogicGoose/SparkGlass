@@ -1,9 +1,9 @@
 [package]
 name = "spark_glass"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.87"
-description = "Production GPU Liquid Glass material engine in Rust (wgpu & D3D11 Glint Glass) for native desktop apps."
+description = "Production GPU Liquid Glass material engine in Rust (wgpu & Direct3D 11) for native desktop apps."
 license = "GPL-3.0-only"
 authors = ["Analogic Goose"]
 repository = "https://github.com/AnalogicGoose/SparkGlass"
@@ -21,9 +21,10 @@ exclude = [
 [features]
 default = ["gpu"]
 gpu = ["dep:wgpu"]
-# Glint Glass: the Direct3D 11 renderer (`spark_glass::glint`), with melting
-# shapes and glass on glass. Windows only; does nothing elsewhere.
-glint = ["dep:windows"]
+# Direct3D 11 renderer (`spark_glass::d3d11`) for Windows premultiplied BGRA
+# composition surfaces with melting `MorphShape`s and stacked glass-on-glass.
+# Windows only; does nothing elsewhere.
+d3d11 = ["dep:windows"]
 
 [dependencies]
 glam = "0.27"
@@ -37,7 +38,7 @@ windows = { version = "0.101", optional = true, features = [
     "Win32_Graphics_Dxgi_Common",
 ] }
 
-# Compiles Glint Glass's shaders at build time.
+# Compiles the Direct3D 11 renderer's shaders at build time.
 [target.'cfg(windows)'.build-dependencies]
 windows = { version = "0.101", optional = true, features = [
     "Win32_Graphics_Direct3D",
@@ -55,5 +56,5 @@ name = "offscreen"
 required-features = ["gpu"]
 
 [[example]]
-name = "glint_glass"
-required-features = ["glint"]
+name = "d3d11_glass"
+required-features = ["d3d11"]

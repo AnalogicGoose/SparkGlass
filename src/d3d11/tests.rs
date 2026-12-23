@@ -1,5 +1,5 @@
-//! What Glint Glass draws, on Windows' software device (WARP), so it is the same
-//! on every machine. Two tests compare it with the wgpu renderer.
+//! Direct3D 11 renderer tests on Windows' software device (WARP).
+//! Two tests compare the output with the wgpu renderer.
 
 use glam::vec2;
 use windows::Win32::Foundation::{HMODULE, POINT};
@@ -18,11 +18,11 @@ const B: u32 = 48;
 const IW: u32 = W + 2 * B;
 const IH: u32 = H + 2 * B;
 
-const LIGHT: GlintTone = GlintTone {
+const LIGHT: GlassTone = GlassTone {
     dark: false,
     tint: 1.0,
 };
-const DARK: GlintTone = GlintTone {
+const DARK: GlassTone = GlassTone {
     dark: true,
     tint: 1.0,
 };
@@ -100,8 +100,8 @@ fn target(device: &ID3D11Device) -> ID3D11Texture2D {
 }
 
 /// Glass ready to draw over `backdrop`.
-fn glass(device: &ID3D11Device, backdrop: &[[u8; 4]], tone: GlintTone) -> GlintGlass {
-    let mut glass = GlintGlass::new(device, tone).unwrap();
+fn glass(device: &ID3D11Device, backdrop: &[[u8; 4]], tone: GlassTone) -> D3d11Glass {
+    let mut glass = D3d11Glass::new(device, tone).unwrap();
     let covered = [0.0, 0.0, IW as f32, IH as f32];
     glass.prepare(W, H, 1.0, covered).unwrap();
     unsafe {
@@ -114,7 +114,7 @@ fn glass(device: &ID3D11Device, backdrop: &[[u8; 4]], tone: GlintTone) -> GlintG
 }
 
 /// Renders `shape` over a backdrop; returns premultiplied BGRA.
-fn render(shape: &GlintShape, backdrop: &[[u8; 4]], tone: GlintTone) -> Pixels {
+fn render(shape: &MorphShape, backdrop: &[[u8; 4]], tone: GlassTone) -> Pixels {
     let device = warp();
     let out = target(&device);
     let glass = glass(&device, backdrop, tone);
@@ -122,21 +122,21 @@ fn render(shape: &GlintShape, backdrop: &[[u8; 4]], tone: GlintTone) -> Pixels {
     read_back(&device, &out)
 }
 
-fn bar() -> GlintShape {
-    GlintShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), 1.0)
+fn bar() -> MorphShape {
+    MorphShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), 1.0)
 }
 
-fn panel() -> GlintShape {
-    GlintShape::panel(vec2(376.0, 190.0), vec2(672.0, 300.0), 22.0, 1.0)
+fn panel() -> MorphShape {
+    MorphShape::panel(vec2(376.0, 190.0), vec2(672.0, 300.0), 22.0, 1.0)
 }
 
 #[test]
 fn the_shader_draws_the_outline_rust_computes() {
-    let melting = (0..DROPS).fold(bar(), |shape, i| {
+    let melting = (0..MORPH_DROPS).fold(bar(), |shape, i| {
         let gap = [-20.0, 8.0, 60.0, 120.0][i];
         shape.with_drop(i, vec2(495.0 + gap, 65.0), 25.0, 40.0)
     });
-    let growing = GlintShape::growing(vec2(255.0, 72.0), vec2(430.0, 64.0), 50.0, 22.0, 1.0);
+    let growing = MorphShape::growing(vec2(255.0, 72.0), vec2(430.0, 64.0), 50.0, 22.0, 1.0);
     for (name, shape) in [
         ("bar", bar()),
         ("melting", melting),
@@ -205,7 +205,7 @@ fn nothing_is_drawn_after_release() {
 
 /// Renders glass on the panel, as a canvas with nothing else on it.
 #[cfg(feature = "gpu")]
-fn render_stacked(popup: &GlintShape, backdrop: &[[u8; 4]], tone: GlintTone) -> Pixels {
+fn render_stacked(popup: &MorphShape, backdrop: &[[u8; 4]], tone: GlassTone) -> Pixels {
     let device = warp();
     let out = target(&device);
     let mut glass = glass(&device, backdrop, tone);
@@ -337,10 +337,10 @@ fn wgpu_glass(surfaces: &[PaintGlass], backdrop: &[[u8; 4]]) -> Pixels {
 const TONES: [(bool, f32); 4] = [(false, 1.0), (true, 1.0), (false, 0.0), (false, 0.5)];
 
 /// The surface the wgpu renderer draws for the same outline and glass. Its own
-/// `Glass::paint` also grades the glass by its slider, which Glint Glass has no
+/// `Glass::paint` also grades the glass by its slider, which `D3d11Glass` has no
 /// part in.
 #[cfg(feature = "gpu")]
-fn surface(preset: GlassPreset, shape: &GlintShape, tone: GlintTone) -> PaintGlass {
+fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGlass {
     let [x, y, hx, hy] = shape.bar;
     let size = vec2(hx, hy) * 2.0;
     let built = preset.build_surface(0, size / 2.0, size, tone.dark, tone.tint, 1.0);
@@ -410,17 +410,17 @@ fn difference(
 #[test]
 fn it_is_the_same_glass_as_the_wgpu_renderers() {
     let backdrop = busy();
-    let circle = GlintShape::pill(vec2(505.0, 65.0), vec2(50.0, 50.0), 1.0);
+    let circle = MorphShape::pill(vec2(505.0, 65.0), vec2(50.0, 50.0), 1.0);
     for (name, shape, preset) in [
         ("bar", bar(), GlassPreset::SearchPill),
         ("circle", circle, GlassPreset::Circle),
         ("panel", panel(), GlassPreset::Card),
     ] {
         for (dark, tint) in TONES {
-            let tone = GlintTone { dark, tint };
+            let tone = GlassTone { dark, tint };
             let theirs = wgpu_glass(&[surface(preset, &shape, tone)], &backdrop);
             let ours = render(&shape, &backdrop, tone);
-            // Further out the shadows differ: Glint Glass's ends at its reach.
+            // Further out the shadows differ: D3D11's ends at its reach.
             let near = |x: u32, y: u32, _| shape.distance(vec2(x as f32, y as f32)) < 5.0;
             let (worst, mean) = difference(&ours, &theirs, &backdrop, near);
             println!("{name}, {tone:?}: at most {worst}, {mean:.3} on average");
@@ -436,9 +436,9 @@ fn it_is_the_same_glass_as_the_wgpu_renderers() {
 #[test]
 fn glass_on_glass_is_the_same_as_the_wgpu_renderers() {
     let backdrop = busy();
-    let popup = GlintShape::pill(vec2(351.0, 197.0), vec2(102.0, 34.0), 1.0);
+    let popup = MorphShape::pill(vec2(351.0, 197.0), vec2(102.0, 34.0), 1.0);
     for (dark, tint) in TONES {
-        let tone = GlintTone { dark, tint };
+        let tone = GlassTone { dark, tint };
         let below = surface(GlassPreset::Card, &panel(), tone);
         let above = surface(GlassPreset::SearchPill, &popup, tone);
         let theirs = wgpu_glass(&[below, above], &backdrop);

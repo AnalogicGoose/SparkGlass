@@ -1,9 +1,9 @@
-//! Glint Glass (feature `glint`, Windows only): draws the frames of a bar
+//! Direct3D 11 renderer (feature `d3d11`, Windows only): draws the frames of a bar
 //! swallowing its drops and opening into a panel with a button on it, and saves
 //! them as one picture. There is no window; a host would draw into its swap
 //! chain or composition surface instead.
 //!
-//! cargo run --example glint_glass --features glint -- [out.png] [backdrop.jpg]
+//! cargo run --example d3d11_glass --features d3d11 -- [out.png] [backdrop.jpg]
 
 #[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -12,16 +12,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("Glint Glass draws with Direct3D 11: run this on Windows.");
+    eprintln!("The d3d11 renderer draws with Direct3D 11: run this on Windows.");
 }
 
 #[cfg(windows)]
 mod frames {
     use image::{Rgba, RgbaImage, imageops};
+    use spark_glass::d3d11::windows;
     use spark_glass::glam::vec2;
-    use spark_glass::glint::border;
-    use spark_glass::glint::windows;
-    use spark_glass::{GlintGlass, GlintShape, GlintTone};
+    use spark_glass::{D3d11Glass, GlassTone, MorphShape, shadow_border};
     use windows::Win32::Foundation::{HMODULE, POINT};
     use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
     use windows::Win32::Graphics::Direct3D11::*;
@@ -34,7 +33,7 @@ mod frames {
 
     pub fn save() -> Result<(), Box<dyn std::error::Error>> {
         let mut args = std::env::args().skip(1);
-        let out = args.next().unwrap_or("glint_glass.png".into());
+        let out = args.next().unwrap_or("d3d11_glass.png".into());
         let photo = args.next().unwrap_or("assets/image1.jpg".into());
 
         let mut device = None;
@@ -56,7 +55,7 @@ mod frames {
 
         // The backdrop reaches past the canvas, so the glass never bends in
         // something that is not there.
-        let b = border(SCALE);
+        let b = shadow_border(SCALE);
         let (iw, ih) = (W + 2 * b, H + 2 * b);
         let photo = image::open(photo)?.to_rgba8();
         let photo = imageops::resize(
@@ -74,7 +73,7 @@ mod frames {
         let staging = texture(&device, D3D11_USAGE_STAGING)?;
         let mut sheet = RgbaImage::new(W * 2, H * 4);
         for (column, dark) in [false, true].into_iter().enumerate() {
-            let mut glass = GlintGlass::new(&device, GlintTone { dark, tint: 0.5 })?;
+            let mut glass = D3d11Glass::new(&device, GlassTone { dark, tint: 0.5 })?;
             glass.prepare(W, H, SCALE, [0.0, 0.0, iw as f32, ih as f32])?;
             // A real host copies the desktop here on the GPU, then calls `blur`.
             let bgra: Vec<u8> = backdrop
@@ -93,7 +92,7 @@ mod frames {
                 if row == 3 {
                     // The host would draw the panel's own content in the closure,
                     // so that the button bends and blurs it too.
-                    let button = GlintShape::pill(vec2(840.0, 270.0), vec2(200.0, 60.0), SCALE);
+                    let button = MorphShape::pill(vec2(840.0, 270.0), vec2(200.0, 60.0), SCALE);
                     glass.stack(&shape, |_under, _border| Ok(()))?;
                     let canvas = [W as f32, H as f32];
                     glass.draw_stacked(&button, &target, POINT::default(), [0.0; 2], canvas)?;
@@ -109,14 +108,14 @@ mod frames {
     }
 
     /// One moment of the motion. A host moves these numbers with its own springs.
-    fn shape(moment: u32) -> GlintShape {
+    fn shape(moment: u32) -> MorphShape {
         const BAR: f32 = 75.0;
         let left = 60.0;
         let (width, height) =
             [(645.0, BAR), (690.0, BAR), (1010.0, 130.0), (1010.0, 300.0)][moment as usize];
         let size = vec2(width, height);
         let center = vec2(left + width / 2.0, 60.0 + height / 2.0);
-        let bar = GlintShape::growing(center, size, BAR, 33.0, SCALE);
+        let bar = MorphShape::growing(center, size, BAR, 33.0, SCALE);
         if moment > 1 {
             return bar;
         }

@@ -12,7 +12,37 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.4.0` ships the standalone **wgpu** renderer and the optional Windows **Glint Glass** (Direct3D 11) renderer. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+`v0.5.0` ships a pure-CPU core (including `MorphShape` SDFs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+
+## Install & Release Channels
+
+Pick either a moving channel tag or an exact release tag in `Cargo.toml`:
+
+```toml
+# Latest stable release (auto-updated on every stable release to `main`)
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest" }
+
+# Pinned stable release
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.5.0" }
+
+# Latest experimental snapshot (auto-updated on every push to `experimental`)
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest-experimental" }
+```
+
+## Feature Tiers
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/features-dark.svg">
+  <img src="docs/assets/features-light.svg" width="100%" alt="SparkGlass feature tiers: Core CPU, gpu default wgpu, and optional Windows d3d11">
+</picture>
+</p>
+
+| Feature | Default | Dependencies | What It Provides |
+| --- | --- | --- | --- |
+| *(none)* (`default-features = false`) | — | `glam` | Pure CPU core: `GlassScene`, 13 `GlassPreset`s, `Glass`, `MenuStyle`, `MorphShape`, `GlassTone`, `shadow_border` |
+| `gpu` | **Yes** | `wgpu` | Cross-platform `GlassRenderer` (Direct3D 12, Vulkan, Metal) and re-exported `spark_glass::wgpu` |
+| `d3d11` | No | `windows` (Windows only) | `D3d11Glass` Direct3D 11 renderer: premultiplied BGRA output, melting `MorphShape`s, and glass-on-glass stacking |
 
 ## Try it
 
@@ -56,6 +86,25 @@ strongest tint. Light and dark appearances use separate curves.
 Clear controls and sidebars keep their own appearance. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
+## Morphing Shapes (Core CPU)
+
+`MorphShape` lives in the core crate (`src/morph.rs`) and depends only on `glam`,
+so it works on every platform with `--no-default-features` for layout, animation,
+and hit-testing:
+
+```rust
+use spark_glass::{MORPH_DROPS, MorphShape, glam::vec2};
+
+// A bar with up to `MORPH_DROPS` (4) drops melting smoothly into its outline.
+let shape = MorphShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), 1.0)
+    .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
+
+let inside = shape.distance(vec2(255.0, 65.0)) < 0.0;
+```
+
+Use `MorphShape::growing` to morph continuously between a pill and a card with
+smooth corners.
+
 ## Render a frame
 
 <p align="center">
@@ -84,32 +133,32 @@ See the [complete rendering example](examples/offscreen.rs) and
 [renderer source](src/renderer.rs). The material passes and tint curves come
 from [GoosicReborn’s GPUI app](https://github.com/AnalogicGoose/GoosicReborn/tree/41425ee/apps/goosic-gpui).
 
-## Glint Glass
+## Direct3D 11 Renderer (Windows)
 
 <p align="center">
-  <img src="docs/assets/glint-glass.jpg" width="100%" alt="Glint Glass in light and dark: a bar with four drops, the drops melting into it, the bar growing, and an open panel with a glass button on it">
+  <img src="docs/assets/d3d11-glass.jpg" width="100%" alt="Direct3D 11 renderer in light and dark: a bar with four drops, the drops melting into it, the bar growing, and an open panel with a glass button on it">
   <br>
-  <sub>Rendered by the <a href="examples/glint_glass.rs">Glint Glass example</a>, halfway between clear and tinted</sub>
+  <sub>Rendered by the <a href="examples/d3d11_glass.rs">d3d11_glass example</a>, halfway between clear and tinted</sub>
 </p>
 
-**Glint Glass** is the glass of Glint, AnalogicGoose's Windows launcher. It is
-the same material, from the same shader sources, drawn with Direct3D 11. It adds
-drops that melt into a bar, a bar that grows into a panel, and glass on glass
-that stays readable. Turn it on with the `glint` feature. It builds on Windows
-only and doesn't need wgpu.
+Enable the **`d3d11`** feature for native Windows hosts using Direct3D 11 and
+transparent composition surfaces. It compiles the same shader sources (`src/glass.frag`
+and `src/blur.frag`) to HLSL via `build.rs`, outputs premultiplied BGRA, and adds
+melting `MorphShape` outlines plus readable glass-on-glass stacking without pulling
+in `wgpu`.
 
 ```toml
 [target.'cfg(windows)'.dependencies]
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.4.0", default-features = false, features = ["glint"] }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest", default-features = false, features = ["d3d11"] }
 ```
 
 ```rust
-use spark_glass::{GlintGlass, GlintShape, GlintTone, glam::vec2};
+use spark_glass::{D3d11Glass, GlassTone, MorphShape, glam::vec2};
 
-let mut glass = GlintGlass::new(&d3d11_device, GlintTone { dark: false, tint: 1.0 })?;
+let mut glass = D3d11Glass::new(&d3d11_device, GlassTone { dark: false, tint: 1.0 })?;
 
 // The canvas is the window: the glass, and about 40 logical pixels around it for
-// the shadow. The backdrop reaches `glint::border(scale)` pixels past the canvas;
+// the shadow. The backdrop reaches `shadow_border(scale)` pixels past the canvas;
 // `covered` is the part of it that holds an image (left, top, right, bottom).
 glass.prepare(width, height, scale, covered)?;
 
@@ -118,20 +167,25 @@ let backdrop = glass.backdrop();
 glass.blur();
 
 // Each frame: a bar, and a drop that melts into it as it comes near.
-let shape = GlintShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), scale)
+let shape = MorphShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), scale)
     .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
 glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
 ```
 
 Your app owns the device, window, backdrop and timing. See the
-[complete example](examples/glint_glass.rs) for a panel with a button on it.
+[complete example](examples/d3d11_glass.rs) for a panel with a button on it.
 
 ## Migrating from the OpenGL API
 
-This branch replaces the OpenGL renderer, C ABI and toolkit demos with a Rust
-API built on wgpu. Use the re-exported `spark_glass::wgpu` types to match the
-renderer’s version. Disable default features if you only need the CPU scene
-model, presets and menu styles.
+`v0.4.0+` replaces the OpenGL renderer, C ABI (`cdylib` / `sg_*`), and toolkit
+demos with a pure-Rust API built on `wgpu` (and optional Windows `d3d11`). Use
+the re-exported `spark_glass::wgpu` types to match the renderer’s version.
+Disable default features if you only need the CPU scene model, presets, menu
+styles, and `MorphShape` SDFs.
+
+The archived OpenGL / C ABI series remains available at tags
+[`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and
+[`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
 
 ## Verification
 

@@ -1,21 +1,23 @@
-//! SparkGlass materials and host-driven wgpu rendering.
+//! SparkGlass materials, morphing shapes, and host-driven GPU renderers.
 pub use glam;
+#[cfg(all(windows, feature = "d3d11"))]
+pub mod d3d11;
 pub mod glass;
-#[cfg(all(windows, feature = "glint"))]
-pub mod glint;
 pub mod menu;
+pub mod morph;
 mod surface;
 pub use surface::*;
 #[cfg(feature = "gpu")]
 pub mod renderer;
+#[cfg(all(windows, feature = "d3d11"))]
+pub use d3d11::D3d11Glass;
 pub use glass::{
     CLEAR_FROST_FACTOR, CLEAR_TINT_FACTOR, GlassGeometry, GlassGroup, GlassInteraction,
     GlassLighting, GlassMaterial, GlassOptics, GlassPreset, GlassQuality, GlassScene, GlassStyle,
     GlassSurface, GroupError, interaction_energy, preset, preset_with_tint, toward_tinted,
 };
-#[cfg(all(windows, feature = "glint"))]
-pub use glint::{GlintGlass, GlintShape, GlintTone};
 pub use menu::{MenuMetrics, MenuShadow, MenuStyle, SelectionHighlight, css_rgba};
+pub use morph::{GlassTone, MORPH_DROPS, MorphShape, SHADOW_BORDER, shadow_border};
 #[cfg(feature = "gpu")]
 pub use renderer::{GlassRenderer, Prepared};
 #[cfg(feature = "gpu")]
