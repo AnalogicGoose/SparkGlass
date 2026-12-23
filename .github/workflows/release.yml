@@ -11,12 +11,15 @@ on:
                 required: false
 
 permissions:
-    contents: write
+    contents: read
 
 jobs:
     tag:
         name: Decide the release tag
         runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: write
         outputs:
             tag: ${{ steps.decide.outputs.tag }}
             build: ${{ steps.decide.outputs.build }}
@@ -55,10 +58,11 @@ jobs:
         name: Verify release tree (${{ matrix.os }})
         needs: tag
         if: needs.tag.outputs.build == 'true'
+        timeout-minutes: 25
         strategy:
             fail-fast: false
             matrix:
-                os: [ubuntu-latest, macos-latest, windows-latest]
+                os: [ubuntu-latest, windows-latest]
         runs-on: ${{ matrix.os }}
         defaults:
             run:
@@ -68,15 +72,48 @@ jobs:
               with:
                   ref: ${{ needs.tag.outputs.tag }}
             - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
             - uses: Swatinem/rust-cache@v2
             - run: cargo test --lib --no-default-features
             - run: cargo test --all-targets
+            - run: cargo clippy --all-targets -- -D warnings
+            - name: Verify Glint Glass (Direct3D 11)
+              if: runner.os == 'Windows'
+              run: |
+                  cargo test --lib --no-default-features --features glint
+                  cargo test --all-targets --features glint
+                  cargo clippy --all-targets --features glint -- -D warnings
+            - name: Install software Vulkan
+              if: runner.os == 'Linux'
+              run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+            - name: Render and check pixels
+              run: cargo run --example offscreen -- frame.ppm
+
+    verify-macos:
+        name: Verify release tree (macos-latest)
+        needs: tag
+        if: needs.tag.outputs.build == 'true'
+        timeout-minutes: 25
+        runs-on: macos-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ needs.tag.outputs.tag }}
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo test --lib --no-default-features
+            - run: cargo test --all-targets
+            - run: cargo clippy --all-targets -- -D warnings
 
     build-crate:
         name: Package Cargo crate
         needs: tag
         if: needs.tag.outputs.build == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v4
               with:
@@ -88,11 +125,16 @@ jobs:
               with:
                   name: cargo-crate
                   path: target/package/*.crate
+                  retention-days: 14
 
     draft-release:
         name: Create draft GitHub release
         needs: [tag, verify, build-crate]
+        if: needs.tag.outputs.build == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
         env:
             GH_TOKEN: ${{ github.token }}
             RELEASE_TAG: ${{ needs.tag.outputs.tag }}

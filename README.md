@@ -12,8 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-The wgpu renderer is in development on this branch. For the published API,
-see the [latest release](https://github.com/AnalogicGoose/SparkGlass/releases/latest).
+`v0.4.0` ships the standalone **wgpu** renderer and the optional Windows **Glint Glass** (Direct3D 11) renderer. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
 
 ## Try it
 
@@ -101,7 +100,7 @@ only and doesn't need wgpu.
 
 ```toml
 [target.'cfg(windows)'.dependencies]
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", branch = "develop", default-features = false, features = ["glint"] }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.4.0", default-features = false, features = ["glint"] }
 ```
 
 ```rust
@@ -144,4 +143,12 @@ cargo test --lib --no-default-features
 [CI](https://github.com/AnalogicGoose/SparkGlass/actions/workflows/ci.yml)
 also checks the rendered pixels on Windows and Linux and uploads both frames.
 
-[MIT licence](LICENSE) · [AnalogicGoose](https://github.com/AnalogicGoose)
+## License
+
+Starting with **`v0.4.0`**, SparkGlass is dual-licensed by **Analogic Goose**:
+
+- **Open Source:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — compatible with GPL-3.0 apps such as [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn).
+- **Commercial / Proprietary:** Closed-source or non-GPL-compatible use requires a commercial license — see [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md). Analogic Goose's own proprietary apps (including [Glint](https://github.com/AnalogicGoose/Glint)) are licensed directly by the copyright holder.
+- **Prior Releases (`v0.1.0`–`v0.3.0`):** The archived OpenGL / C ABI series remains available under the MIT License as originally published.
+
+[AnalogicGoose](https://github.com/AnalogicGoose)

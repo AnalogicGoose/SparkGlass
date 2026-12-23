@@ -1,10 +1,10 @@
 [package]
 name = "spark_glass"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.87"
-description = "Production GPU Liquid Glass material engine in Rust for native desktop apps — powers GoosicReborn."
-license = "MIT"
+description = "Production GPU Liquid Glass material engine in Rust (wgpu & D3D11 Glint Glass) for native desktop apps."
+license = "GPL-3.0-only"
 authors = ["Analogic Goose"]
 repository = "https://github.com/AnalogicGoose/SparkGlass"
 readme = "README.md"

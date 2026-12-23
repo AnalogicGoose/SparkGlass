@@ -1,9 +1,9 @@
 //! SparkGlass materials and host-driven wgpu rendering.
 pub use glam;
 pub mod glass;
-pub mod menu;
 #[cfg(all(windows, feature = "glint"))]
 pub mod glint;
+pub mod menu;
 mod surface;
 pub use surface::*;
 #[cfg(feature = "gpu")]
