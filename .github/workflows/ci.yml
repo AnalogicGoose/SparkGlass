@@ -113,12 +113,12 @@ jobs:
 
             - run: cargo test --lib --no-default-features
             - run: cargo test --all-targets
-            - name: Glint Glass, the Direct3D 11 renderer
+            - name: Direct3D 11 renderer (d3d11)
               if: runner.os == 'Windows'
               run: |
-                  cargo test --lib --no-default-features --features glint
-                  cargo test --all-targets --features glint
-                  cargo clippy --all-targets --features glint -- -D warnings
+                  cargo test --lib --no-default-features --features d3d11
+                  cargo test --all-targets --features d3d11
+                  cargo clippy --all-targets --features d3d11 -- -D warnings
             - name: Check backend dependencies
               run: |
                   cargo tree -e normal,features > dependencies.txt

@@ -1,0 +1,23 @@
+name: Update latest-experimental tag
+
+on:
+    push:
+        branches: [experimental]
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+jobs:
+    tag:
+        name: Move latest-experimental tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - run: |
+                  set -euo pipefail
+                  git tag -f latest-experimental "$GITHUB_SHA"
+                  git push --force origin "refs/tags/latest-experimental"

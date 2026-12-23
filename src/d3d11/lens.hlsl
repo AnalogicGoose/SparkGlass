@@ -1,6 +1,6 @@
-// Glint Glass. The material is `src/glass.frag`, which build.rs restates in
-// HLSL and pastes in below; this file only feeds it the melting shapes.
-// `shapes.rs` holds the same outline in Rust.
+// Direct3D 11 Liquid Glass renderer. The material is `src/glass.frag`, which
+// build.rs restates in HLSL and pastes in below; this file only feeds it the
+// melting shapes. `src/morph.rs` holds the same outline in Rust.
 
 cbuffer C : register(b0) {
     float2 size;            // the desktop image, px: the canvas and a border

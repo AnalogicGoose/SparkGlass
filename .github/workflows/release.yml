@@ -51,6 +51,10 @@ jobs:
                       git tag "$tag" "$GITHUB_SHA"
                       git push origin "refs/tags/$tag"
                   fi
+                  if [[ "$tag" == v* && "$tag" != *-* ]]; then
+                      git tag -f latest "$GITHUB_SHA"
+                      git push --force origin "refs/tags/latest"
+                  fi
                   echo "tag=$tag" >> "$GITHUB_OUTPUT"
                   echo "build=true" >> "$GITHUB_OUTPUT"
 
@@ -78,12 +82,12 @@ jobs:
             - run: cargo test --lib --no-default-features
             - run: cargo test --all-targets
             - run: cargo clippy --all-targets -- -D warnings
-            - name: Verify Glint Glass (Direct3D 11)
+            - name: Verify Direct3D 11 renderer (d3d11)
               if: runner.os == 'Windows'
               run: |
-                  cargo test --lib --no-default-features --features glint
-                  cargo test --all-targets --features glint
-                  cargo clippy --all-targets --features glint -- -D warnings
+                  cargo test --lib --no-default-features --features d3d11
+                  cargo test --all-targets --features d3d11
+                  cargo clippy --all-targets --features d3d11 -- -D warnings
             - name: Install software Vulkan
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers

@@ -3,7 +3,7 @@
 | Branch | Purpose |
 | --- | --- |
 | `main` | Holds released, shippable versions and remains the default branch. |
-| `develop` | Production integration trunk for verified crate APIs, shaders, `wgpu`/`glint` renderers, and docs. |
+| `develop` | Production integration trunk for verified crate APIs, shaders, `wgpu`/`d3d11` renderers, and docs. |
 | `experimental` | R&D playground for unfinished material/motion work and prototype backends. |
 
 <p align="center">
@@ -51,9 +51,12 @@ and rewriting their history breaks every other clone.
 
 Deploy to `main` through a pull request from `develop` once the verification gates below pass.
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) automatically tags the merge
-(`v<version>`), verifies the release tree across Linux/macOS/Windows (including `glint` on
-Windows), builds the `.crate` package, and opens a draft GitHub Release — see
-[RELEASING.md](RELEASING.md).
+(`v<version>`), updates the moving `latest` tag for stable releases, verifies the release tree
+across Linux/Windows (including `d3d11` on Windows), builds the `.crate` package, and opens a
+draft GitHub Release — see [RELEASING.md](RELEASING.md).
+
+Pushes to `experimental` automatically update the moving `latest-experimental` tag via
+[`.github/workflows/experimental-tag.yml`](../.github/workflows/experimental-tag.yml).
 
 An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge the fix into
 `main`, then merge `main` back into `develop` and `experimental` so the fix is not lost.
@@ -64,7 +67,7 @@ An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge
   `main`, `develop`, and `experimental`:
   - `lint` (`cargo fmt --all -- --check`, `cargo clippy --lib --no-default-features`,
     `cargo clippy --all-targets`)
-  - `rust-matrix` on Linux/Windows (tests across feature tiers, Windows `glint` tests +
+  - `rust-matrix` on Linux/Windows (tests across feature tiers, Windows `d3d11` tests +
     clippy, dependency hygiene, and `offscreen` render checks on Linux/Windows)
   - `rust-macos` (`Rust (macos-latest)`) running alongside as a non-blocking check so hosted
     macOS runner queue variability never deadlocks protected PRs
@@ -86,9 +89,9 @@ An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge
 - **Before merging into `develop`:**
   - `cargo fmt --all -- --check` passes.
   - `cargo clippy` passes with `-D warnings` (`--no-default-features`, default `--all-targets`,
-    and `--features glint` on Windows).
+    and `--features d3d11` on Windows).
   - Unit tests pass across `--no-default-features`, default `--all-targets`, and Windows
-    `--features glint`.
+    `--features d3d11`.
   - `CI Gate` passes on the pull request.
 - **Before merging into `main`:**
   - `cargo package -p spark_glass` builds cleanly standalone and bundles `LICENSE` and
