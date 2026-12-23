@@ -13,12 +13,10 @@ A deployment in SparkGlass promotes `develop` into `main`, as described in
 3. **Verify locally**:
    - `cargo test -p spark_glass --lib --no-default-features`
    - `cargo test -p spark_glass --lib`
-   - `cargo test -p spark_glass --lib --features ffi`
-   - `cargo build -p spark_glass --all-targets --features test-features`
+   - `cargo run --example offscreen -- frame.ppm`
    - `cargo package -p spark_glass`
-   - `bash scripts/verify_backends.sh`
 4. **Open the deployment pull request**: `develop` → `main`. Wait for
-   [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`rust-matrix`, `linux-c-abi`,
+   [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`rust-matrix`,
    `package`) to pass on the PR.
 
 ## What happens on merge into `main`
@@ -29,12 +27,8 @@ When the deployment PR merges into `main`:
    yet, it tags the merge commit `v<version>` and pushes the tag.
 2. `verify` runs the Rust feature matrix across `ubuntu-latest`, `macos-latest`, and
    `windows-latest`.
-3. `build-linux-c-abi` builds `libspark_glass.so` (`--release --lib --features ffi`), runs the
-   pure-C ABI smoke test (`c_smoke/main.c`) under `xvfb-run`, and packages
-   `spark_glass-<version>-linux-x86_64.tar.gz` (`libspark_glass.so`, `include/spark_glass.h`,
-   `LICENSE`).
-4. `build-crate` builds `target/package/spark_glass-<version>.crate`.
-5. `draft-release` computes `SHA256SUMS.txt` and creates a **draft** GitHub Release using
+3. `build-crate` builds `target/package/spark_glass-<version>.crate`.
+4. `draft-release` computes `SHA256SUMS.txt` and creates a **draft** GitHub Release using
    `docs/RELEASE_<version>.md`.
 
 ## After the draft is created

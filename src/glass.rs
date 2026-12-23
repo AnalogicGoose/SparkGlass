@@ -230,7 +230,7 @@ pub struct GlassScene {
     /// set (see `surface_frost()` in `src/renderer.rs` and
     /// `src/backend/gl/renderer.rs`).
     pub reduced_transparency: bool,
-    /// Accepted (including from the FFI frame struct) but not yet
+    /// Accepted but not yet
     /// consumed by any renderer — there's no animation/motion system yet
     /// for it to reduce (roadmap Phase 9.4 "Morphing").
     pub reduced_motion: bool,
@@ -273,7 +273,12 @@ impl GlassScene {
     ///
     /// Every id must already be in `self.surfaces`, and the name must be
     /// unique within this scene — see `GroupError`.
-    pub fn add_group(&mut self, name: &'static str, style: GlassStyle, surface_ids: Vec<u64>) -> Result<(), GroupError> {
+    pub fn add_group(
+        &mut self,
+        name: &'static str,
+        style: GlassStyle,
+        surface_ids: Vec<u64>,
+    ) -> Result<(), GroupError> {
         if surface_ids.is_empty() {
             return Err(GroupError::EmptyGroup);
         }
@@ -285,7 +290,11 @@ impl GlassScene {
                 return Err(GroupError::UnknownSurfaceId(id));
             }
         }
-        self.groups.push(GlassGroup { name, surface_ids, style });
+        self.groups.push(GlassGroup {
+            name,
+            surface_ids,
+            style,
+        });
         Ok(())
     }
 
@@ -299,7 +308,10 @@ impl GlassScene {
     /// silently skipped — group membership tracks intent, not scene
     /// lifetime, so this is not an error case.
     pub fn group_surfaces<'a>(&'a self, name: &str) -> impl Iterator<Item = &'a GlassSurface> + 'a {
-        let ids = self.group(name).map(|g| g.surface_ids.clone()).unwrap_or_default();
+        let ids = self
+            .group(name)
+            .map(|g| g.surface_ids.clone())
+            .unwrap_or_default();
         self.surfaces.iter().filter(move |s| ids.contains(&s.id))
     }
 
@@ -383,7 +395,10 @@ impl GlassScene {
             })?;
 
         let approx_radius = |s: &GlassSurface| (s.geometry.size().x + s.geometry.size().y) * 0.25;
-        let gap = surface.geometry.center().distance(neighbor.geometry.center())
+        let gap = surface
+            .geometry
+            .center()
+            .distance(neighbor.geometry.center())
             - approx_radius(surface)
             - approx_radius(neighbor);
         if gap >= MERGE_START_DISTANCE {
@@ -709,12 +724,18 @@ mod tests {
     #[test]
     fn add_group_rejects_empty_duplicate_and_unknown_ids() {
         let mut scene = GlassScene::new(vec![test_surface(1), test_surface(2)]);
-        assert_eq!(scene.add_group("panel", GlassStyle::Regular, vec![]), Err(GroupError::EmptyGroup));
+        assert_eq!(
+            scene.add_group("panel", GlassStyle::Regular, vec![]),
+            Err(GroupError::EmptyGroup)
+        );
         assert_eq!(
             scene.add_group("panel", GlassStyle::Regular, vec![99]),
             Err(GroupError::UnknownSurfaceId(99))
         );
-        assert_eq!(scene.add_group("panel", GlassStyle::Regular, vec![1, 2]), Ok(()));
+        assert_eq!(
+            scene.add_group("panel", GlassStyle::Regular, vec![1, 2]),
+            Ok(())
+        );
         assert_eq!(
             scene.add_group("panel", GlassStyle::Regular, vec![1]),
             Err(GroupError::DuplicateName)
@@ -724,7 +745,9 @@ mod tests {
     #[test]
     fn group_surfaces_returns_only_members_and_skips_removed_ones() {
         let mut scene = GlassScene::new(vec![test_surface(1), test_surface(2), test_surface(3)]);
-        scene.add_group("cluster", GlassStyle::Regular, vec![1, 3]).unwrap();
+        scene
+            .add_group("cluster", GlassStyle::Regular, vec![1, 3])
+            .unwrap();
         let members: Vec<u64> = scene.group_surfaces("cluster").map(|s| s.id).collect();
         assert_eq!(members, vec![1, 3]);
 
@@ -738,9 +761,16 @@ mod tests {
 
     #[test]
     fn bring_group_to_front_moves_members_together_preserving_relative_order() {
-        let mut scene = GlassScene::new(vec![test_surface(1), test_surface(2), test_surface(3), test_surface(4)]);
+        let mut scene = GlassScene::new(vec![
+            test_surface(1),
+            test_surface(2),
+            test_surface(3),
+            test_surface(4),
+        ]);
         // Group declared as [1, 3]; scene z-order is currently [1, 2, 3, 4].
-        scene.add_group("cluster", GlassStyle::Regular, vec![1, 3]).unwrap();
+        scene
+            .add_group("cluster", GlassStyle::Regular, vec![1, 3])
+            .unwrap();
         scene.bring_group_to_front("cluster");
         let order: Vec<u64> = scene.surfaces.iter().map(|s| s.id).collect();
         // Non-members keep their relative order at the back; members move
@@ -761,7 +791,9 @@ mod tests {
     #[test]
     fn apply_group_style_only_touches_members() {
         let mut scene = GlassScene::new(vec![test_surface(1), test_surface(2)]);
-        scene.add_group("pill", GlassStyle::Control, vec![1]).unwrap();
+        scene
+            .add_group("pill", GlassStyle::Control, vec![1])
+            .unwrap();
         scene.apply_group_style("pill");
         assert_eq!(scene.surfaces[0].style, GlassStyle::Control);
         assert_eq!(scene.surfaces[1].style, GlassStyle::Regular);
@@ -777,7 +809,10 @@ mod tests {
             interaction_energy(GlassInteraction::Dragged),
         ];
         for pair in energies.windows(2) {
-            assert!(pair[0] < pair[1], "{energies:?} should be strictly increasing");
+            assert!(
+                pair[0] < pair[1],
+                "{energies:?} should be strictly increasing"
+            );
         }
         assert_eq!(interaction_energy(GlassInteraction::Dragged), 1.0);
     }
@@ -797,7 +832,9 @@ mod tests {
             test_surface_at(1, vec2(0.0, 0.0), vec2(100.0, 100.0)),
             test_surface_at(2, vec2(10.0, 0.0), vec2(100.0, 100.0)),
         ]);
-        scene.add_group("solo", GlassStyle::Regular, vec![1]).unwrap();
+        scene
+            .add_group("solo", GlassStyle::Regular, vec![1])
+            .unwrap();
         assert!(scene.merge_partner(&scene.surfaces[0]).is_none());
     }
 
@@ -807,7 +844,9 @@ mod tests {
             test_surface_at(1, vec2(0.0, 0.0), vec2(50.0, 50.0)),
             test_surface_at(2, vec2(2000.0, 0.0), vec2(50.0, 50.0)),
         ]);
-        scene.add_group("far", GlassStyle::Regular, vec![1, 2]).unwrap();
+        scene
+            .add_group("far", GlassStyle::Regular, vec![1, 2])
+            .unwrap();
         assert!(scene.merge_partner(&scene.surfaces[0]).is_none());
     }
 
@@ -820,9 +859,15 @@ mod tests {
             test_surface_at(1, vec2(0.0, 0.0), vec2(100.0, 100.0)),
             test_surface_at(2, vec2(150.0, 0.0), vec2(100.0, 100.0)),
         ]);
-        far.add_group("pair", GlassStyle::Regular, vec![1, 2]).unwrap();
-        assert!(far.merge_partner(&far.surfaces[0]).is_none(), "bottom member never merges");
-        let (partner, far_strength) = far.merge_partner(&far.surfaces[1]).expect("close enough to merge");
+        far.add_group("pair", GlassStyle::Regular, vec![1, 2])
+            .unwrap();
+        assert!(
+            far.merge_partner(&far.surfaces[0]).is_none(),
+            "bottom member never merges"
+        );
+        let (partner, far_strength) = far
+            .merge_partner(&far.surfaces[1])
+            .expect("close enough to merge");
         assert_eq!(partner.id, 1);
         assert!(far_strength > 0.0 && far_strength < 1.0, "{far_strength}");
 
@@ -830,8 +875,12 @@ mod tests {
             test_surface_at(1, vec2(0.0, 0.0), vec2(100.0, 100.0)),
             test_surface_at(2, vec2(20.0, 0.0), vec2(100.0, 100.0)),
         ]);
-        close.add_group("pair", GlassStyle::Regular, vec![1, 2]).unwrap();
-        let (_, close_strength) = close.merge_partner(&close.surfaces[1]).expect("close enough to merge");
+        close
+            .add_group("pair", GlassStyle::Regular, vec![1, 2])
+            .unwrap();
+        let (_, close_strength) = close
+            .merge_partner(&close.surfaces[1])
+            .expect("close enough to merge");
 
         assert!(
             close_strength > far_strength,
@@ -846,18 +895,28 @@ mod tests {
             test_surface_at(2, vec2(40.0, 0.0), vec2(50.0, 50.0)),
             test_surface_at(3, vec2(500.0, 0.0), vec2(50.0, 50.0)),
         ]);
-        scene.add_group("trio", GlassStyle::Regular, vec![1, 2, 3]).unwrap();
+        scene
+            .add_group("trio", GlassStyle::Regular, vec![1, 2, 3])
+            .unwrap();
         // id 1 (index 0) is the bottom member of its nearest pair (id 2,
         // index 1), so it never merges regardless of distance.
         assert!(scene.merge_partner(&scene.surfaces[0]).is_none());
-        let (partner, _) = scene.merge_partner(&scene.surfaces[1]).expect("id 1 is close");
+        let (partner, _) = scene
+            .merge_partner(&scene.surfaces[1])
+            .expect("id 1 is close");
         assert_eq!(partner.id, 1);
     }
 
     #[test]
     fn toward_tinted_clamps_and_interpolates() {
-        assert_eq!(toward_tinted(-0.5, CLEAR_TINT_FACTOR, 1.0), CLEAR_TINT_FACTOR);
-        assert_eq!(toward_tinted(0.0, CLEAR_TINT_FACTOR, 1.0), CLEAR_TINT_FACTOR);
+        assert_eq!(
+            toward_tinted(-0.5, CLEAR_TINT_FACTOR, 1.0),
+            CLEAR_TINT_FACTOR
+        );
+        assert_eq!(
+            toward_tinted(0.0, CLEAR_TINT_FACTOR, 1.0),
+            CLEAR_TINT_FACTOR
+        );
         assert_eq!(toward_tinted(0.5, 0.0, 1.0), 0.5);
         assert_eq!(toward_tinted(1.0, CLEAR_TINT_FACTOR, 1.0), 1.0);
         assert_eq!(toward_tinted(2.0, CLEAR_TINT_FACTOR, 1.0), 1.0);
@@ -877,7 +936,10 @@ mod tests {
         assert_eq!(clear_mat.frost_radius, 56.0 * CLEAR_FROST_FACTOR);
         assert_eq!(clear_mat.tint_opacity, CLEAR_TINT_FACTOR);
         assert_eq!(clear_opt.depth, tinted_opt.depth);
-        assert_eq!(clear_opt.refraction_strength, tinted_opt.refraction_strength);
+        assert_eq!(
+            clear_opt.refraction_strength,
+            tinted_opt.refraction_strength
+        );
         assert_eq!(clear_opt.dispersion, tinted_opt.dispersion);
         assert_eq!(clear_lit.intensity, tinted_lit.intensity);
     }
@@ -885,14 +947,8 @@ mod tests {
     #[test]
     fn clear_presets_stay_light_unshadowed_and_round() {
         for preset_kind in [GlassPreset::ClearCapsule, GlassPreset::ClearCircle] {
-            let surface = preset_kind.build_surface(
-                1,
-                vec2(100.0, 100.0),
-                vec2(120.0, 44.0),
-                true,
-                1.0,
-                1.0,
-            );
+            let surface =
+                preset_kind.build_surface(1, vec2(100.0, 100.0), vec2(120.0, 44.0), true, 1.0, 1.0);
             assert_eq!(surface.style, GlassStyle::Thin);
             assert!(!surface.material.dark_tint);
             assert_eq!(surface.lighting.shadow_strength, 0.0);
@@ -903,27 +959,38 @@ mod tests {
 
     #[test]
     fn goosic_presets_keep_smoothing_and_radii_consistent() {
-        let card = GlassPreset::Card.build_surface(1, Vec2::ZERO, vec2(300.0, 200.0), true, 1.0, 1.0);
+        let card =
+            GlassPreset::Card.build_surface(1, Vec2::ZERO, vec2(300.0, 200.0), true, 1.0, 1.0);
         assert_eq!(card.geometry.smoothing(), 0.6);
         assert_eq!(card.geometry.radius(), 14.0);
         assert_eq!(card.lighting.shadow_strength, 1.0);
 
-        let stacked = GlassPreset::PlayerStacked.build_surface(2, Vec2::ZERO, vec2(300.0, 100.0), true, 1.0, 1.0);
+        let stacked = GlassPreset::PlayerStacked.build_surface(
+            2,
+            Vec2::ZERO,
+            vec2(300.0, 100.0),
+            true,
+            1.0,
+            1.0,
+        );
         assert_eq!(stacked.geometry.smoothing(), 0.6);
         assert_eq!(stacked.geometry.radius(), 26.0);
 
-        let pill = GlassPreset::PlayerPill.build_surface(3, Vec2::ZERO, vec2(400.0, 68.0), true, 1.0, 1.0);
+        let pill =
+            GlassPreset::PlayerPill.build_surface(3, Vec2::ZERO, vec2(400.0, 68.0), true, 1.0, 1.0);
         assert_eq!(pill.geometry.smoothing(), 0.0);
         assert_eq!(pill.geometry.radius(), 34.0);
 
-        let menu = GlassPreset::Menu.build_surface(5, Vec2::ZERO, vec2(220.0, 180.0), true, 1.0, 2.0);
+        let menu =
+            GlassPreset::Menu.build_surface(5, Vec2::ZERO, vec2(220.0, 180.0), true, 1.0, 2.0);
         assert_eq!(menu.geometry.smoothing(), 0.6);
         assert_eq!(menu.geometry.radius(), 24.0);
         assert_eq!(menu.lighting.shadow_strength, 0.0);
         assert_eq!(menu.style, GlassStyle::Regular);
         assert!(menu.material.dark_tint);
 
-        let sidebar = GlassPreset::Sidebar.build_surface(4, Vec2::ZERO, vec2(240.0, 800.0), true, 1.0, 1.0);
+        let sidebar =
+            GlassPreset::Sidebar.build_surface(4, Vec2::ZERO, vec2(240.0, 800.0), true, 1.0, 1.0);
         assert_eq!(sidebar.geometry.radius(), 0.0);
         assert_eq!(sidebar.geometry.smoothing(), 0.0);
         assert_eq!(sidebar.lighting.shadow_strength, 0.0);
