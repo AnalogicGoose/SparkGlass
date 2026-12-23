@@ -1,6 +1,6 @@
-// Direct3D 11 Liquid Glass renderer. The material is `src/glass.frag`, which
-// build.rs restates in HLSL and pastes in below; this file only feeds it the
-// melting shapes. `src/morph.rs` holds the same outline in Rust.
+// Direct3D 11 Liquid Glass renderer. The material and multi-part morph SDF are
+// `src/glass.frag`, which build.rs restates in HLSL and pastes in below.
+// `src/morph.rs` holds the same outline in Rust.
 
 cbuffer C : register(b0) {
     float2 size;            // the desktop image, px: the canvas and a border
@@ -9,10 +9,9 @@ cbuffer C : register(b0) {
     float reach;            // px: where the shadow has faded out
     float dark;             // 1 = dark glass
     float4 valid;           // part of the image the desktop covers (uv)
-    float4 bar;             // centre, half size
-    float4 drops[4];        // centre, radius, union width
-    float radius;           // the bar's corners
-    float smoothing;
+    float4 part_rect[8];    // centre xy, half size zw
+    float4 part_style[8];   // radius, smoothing, capsule, melt
+    float part_count;
     float tint;
     float refraction;
     float depth;
@@ -28,9 +27,9 @@ cbuffer C : register(b0) {
     float clear_dimming;
     float adaptive_response;
     float ambient_reflection;
-    float capsule;          // 1 = the bar is a capsule, 0 = a panel
     float stacked;          // 1 = lies on other glass
     float veil;             // how much it dims what is bright behind it
+    float2 _pad;
 };
 Texture2D t0 : register(t0); // the desktop
 Texture2D t1 : register(t1); // the same, blurred
@@ -55,41 +54,24 @@ float4 read(Texture2D t, float2 uv, float level) {
     return float4(c.rgb / (1 + dimming * light * light), c.a);
 }
 
-float smooth_union(float a, float b, float k) {
-    if (k < 1e-3) return min(a, b);
-    float h = saturate(0.5 + 0.5 * (b - a) / k);
-    return lerp(b, a, h) - k * h * (1 - h);
-}
-
 //@ glass.frag
 
 float4 ps_glass(V i) : SV_Target {
     v_px = i.uv * canvas + origin;
     u_resolution = size;
-
-    // glass.frag draws one shape at a time, sized by its own width and height.
-    // Each pixel takes those of the shape it belongs to; where two are melting
-    // together, a blend in step with the outline's.
-    u_center = bar.xy;
-    u_size = bar.zw * 2;
-    u_radius = radius;
-    u_smoothing = smoothing;
-    u_merge = 0;
-    float d = bar_shape(v_px - bar.xy);
-    [unroll] for (int n = 0; n < 4; n++) {
-        float r = drops[n].z, k = drops[n].w;
-        float e = length(v_px - drops[n].xy) - r;
-        float share = k < 1e-3 ? (e < d ? 1.0 : 0.0) : 1 - saturate(0.5 + 0.5 * (e - d) / k);
-        u_center = lerp(u_center, drops[n].xy, share);
-        u_size = lerp(u_size, (2 * r).xx, share);
-        u_radius = lerp(u_radius, r, share);
-        u_smoothing = lerp(u_smoothing, 0, share);
-        // Leaves out the corner corrections made for a single shape.
-        if (share > 0 && share < 1) u_merge = 1;
-        d = smooth_union(d, e, k);
+    u_center = 0;
+    u_size = 0;
+    u_radius = 0;
+    u_smoothing = 0;
+    u_part_count = part_count;
+    [unroll] for (int n = 0; n < 8; n++) {
+        u_part_rect[n] = part_rect[n];
+        u_part_style[n] = part_style[n];
     }
 
+    float d = eval_parts_sd(v_px);
     dimming = veil * saturate(0.5 - d);
+
     u_refraction = refraction;
     u_depth = depth;
     u_dispersion = dispersion;
@@ -109,10 +91,6 @@ float4 ps_glass(V i) : SV_Target {
     u_interaction = 0;
     u_detail = 1;
     u_opacity = 1;
-    u_merge_center = 0;
-    u_merge_size = 0;
-    u_merge_radius = 0;
-    u_merge_smoothing = 0;
 
     glass_main();
     // Opaque on the glass and its ring; outside, black at the shadow's

@@ -1,5 +1,5 @@
 //! Host-owned wgpu rendering with Vulkan GLSL shaders.
-use crate::{GLASS_MARGIN, PaintGlass};
+use crate::{GLASS_MARGIN, MorphShape, PaintGlass};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -25,24 +25,28 @@ enum Kind {
 }
 
 struct UniformLayout {
-    fields: HashMap<String, (u32, Kind)>,
+    fields: HashMap<String, (u32, Kind, u32)>,
     size: u32,
 }
 
 impl UniformLayout {
     /// std140 offsets for the declarations, in order.
-    fn new(decls: &[(Kind, String)]) -> Self {
+    fn new(decls: &[(Kind, String, u32)]) -> Self {
         let mut offset = 0u32;
         let mut fields = HashMap::new();
-        for (kind, name) in decls {
+        for (kind, name, count) in decls {
+            assert!(
+                *count == 1 || *kind == Kind::Vec4,
+                "only vec4 arrays are supported in std140 ({name})"
+            );
             let (align, size) = match kind {
                 Kind::Float => (4, 4),
                 Kind::Vec2 => (8, 8),
                 Kind::Vec4 => (16, 16),
             };
             offset = offset.next_multiple_of(align);
-            fields.insert(name.clone(), (offset, *kind));
-            offset += size;
+            fields.insert(name.clone(), (offset, *kind, *count));
+            offset += size * count;
         }
         Self {
             fields,
@@ -65,7 +69,8 @@ impl<'a> Uniforms<'a> {
     }
 
     fn set(&mut self, name: &str, values: &[f32]) -> &mut Self {
-        if let Some((offset, kind)) = self.layout.fields.get(name) {
+        if let Some((offset, kind, array_len)) = self.layout.fields.get(name) {
+            debug_assert_eq!(*array_len, 1, "uniform {name} is an array");
             let count = match kind {
                 Kind::Float => 1,
                 Kind::Vec2 => 2,
@@ -75,6 +80,21 @@ impl<'a> Uniforms<'a> {
             for (index, value) in values.iter().take(count).enumerate() {
                 let at = *offset as usize + index * 4;
                 self.bytes[at..at + 4].copy_from_slice(&value.to_ne_bytes());
+            }
+        }
+        self
+    }
+
+    fn set_vec4_array(&mut self, name: &str, values: &[[f32; 4]]) -> &mut Self {
+        if let Some((offset, kind, array_len)) = self.layout.fields.get(name) {
+            debug_assert_eq!(*kind, Kind::Vec4, "uniform {name}");
+            debug_assert_eq!(values.len(), *array_len as usize, "uniform {name}");
+            for (item, vec) in values.iter().enumerate() {
+                let base = *offset as usize + item * 16;
+                for (index, value) in vec.iter().enumerate() {
+                    let at = base + index * 4;
+                    self.bytes[at..at + 4].copy_from_slice(&value.to_ne_bytes());
+                }
             }
         }
         self
@@ -100,14 +120,26 @@ fn translate(source: &str) -> Translated {
         .1
         .split_terminator(';')
         .filter_map(|line| {
-            let (ty, name) = line.trim().split_once(' ')?;
+            let (ty, raw_name) = line.trim().split_once(' ')?;
+            let (name, count) = match raw_name.split_once('[') {
+                Some((name, rest)) => {
+                    let count = rest
+                        .strip_suffix(']')
+                        .expect("array closing bracket")
+                        .trim()
+                        .parse::<u32>()
+                        .expect("array length");
+                    (name, count)
+                }
+                None => (raw_name, 1),
+            };
             let kind = match ty {
                 "float" => Kind::Float,
                 "vec2" => Kind::Vec2,
                 "vec4" => Kind::Vec4,
                 _ => panic!("Unsupported uniform {ty}"),
             };
-            Some((kind, name.to_owned()))
+            Some((kind, name.to_owned(), count))
         })
         .collect();
     let layout = UniformLayout::new(&decls);
@@ -482,9 +514,11 @@ impl GlassRenderer {
     /// Prepares for a frame with `glass_count` surfaces.
     pub fn begin_frame(&mut self, width: u32, height: u32, glass_count: usize) {
         assert!(width > 0 && height > 0);
-        // At most eight a surface: two three-draw blurs (backdrop and mask, or a sidebar's near
-        // and glow), the glass and its mask.
-        let needed = (glass_count as u64 * 8).max(8);
+        // Per surface: up to two three-draw blurs plus the glass and mask uniform blocks.
+        let glass_slots = (self.glass.layout.size as u64).div_ceil(SLOT);
+        let mask_slots = (self.mask.layout.size as u64).div_ceil(SLOT);
+        let per_surface = 6 + glass_slots + mask_slots;
+        let needed = (glass_count as u64 * per_surface).max(per_surface);
         if needed > self.slots {
             self.slots = needed.next_power_of_two();
             self.uniforms = Self::uniform_buffer(&self.device, self.slots);
@@ -509,10 +543,10 @@ impl GlassRenderer {
 
     fn write_slot(&mut self, bytes: &[u8]) -> u64 {
         let offset = self.staged.len() as u64;
-        debug_assert!(offset + SLOT <= self.slots * SLOT);
+        let span = (bytes.len() as u64).max(1).next_multiple_of(SLOT);
+        debug_assert!(offset + span <= self.slots * SLOT);
         self.staged.extend_from_slice(bytes);
-        self.staged
-            .resize((offset + SLOT.max(bytes.len() as u64)) as usize, 0);
+        self.staged.resize((offset + span) as usize, 0);
         offset
     }
 
@@ -659,6 +693,9 @@ impl GlassRenderer {
     }
 
     fn reach(glass: &PaintGlass, (width, height): (f32, f32)) -> Option<Reach> {
+        if glass.morph.is_some_and(|m| m.is_empty()) {
+            return None;
+        }
         let clip = Region::around(&glass.clip).within(width, height);
         let shape = Region::around(&glass.shape);
         let painted = shape.grown(GLASS_MARGIN, GLASS_MARGIN).and(clip);
@@ -844,6 +881,7 @@ impl GlassRenderer {
             .set("u_size", &shape)
             .set("u_radius", &[glass.corner_radius])
             .set("u_smoothing", &[glass.params.smoothing]);
+        set_morph(&mut uniforms, glass.morph.as_ref());
         let bytes = uniforms.bytes;
         let at = self.write_slot(&bytes);
         Draw {
@@ -889,8 +927,8 @@ impl GlassRenderer {
             .set("u_ambient_reflection", &[params.ambient_reflection])
             .set("u_interaction", &[params.interaction])
             .set("u_detail", &[params.detail])
-            .set("u_opacity", &[params.opacity])
-            .set("u_merge", &[0.0]);
+            .set("u_opacity", &[params.opacity]);
+        set_morph(&mut uniforms, glass.morph.as_ref());
         let bytes = uniforms.bytes;
         let at = self.write_slot(&bytes);
         let mask = match &targets.mask {
@@ -902,6 +940,18 @@ impl GlassRenderer {
             bind_group: self.bind(&self.glass, at, &textures),
             scissors: vec![painted.scissor(1., (width, height))],
         }
+    }
+}
+
+fn set_morph(uniforms: &mut Uniforms<'_>, morph: Option<&MorphShape>) {
+    if let Some(morph) = morph.filter(|m| !m.is_empty()) {
+        let (count, rects, styles) = morph.pack_gpu([0.0, 0.0]);
+        uniforms
+            .set("u_part_count", &[count])
+            .set_vec4_array("u_part_rect", &rects)
+            .set_vec4_array("u_part_style", &styles);
+    } else {
+        uniforms.set("u_part_count", &[0.0]);
     }
 }
 
@@ -978,15 +1028,28 @@ mod tests {
     #[test]
     fn std140_offsets() {
         let layout = UniformLayout::new(&[
-            (Kind::Vec4, "a".into()),
-            (Kind::Vec2, "b".into()),
-            (Kind::Float, "c".into()),
-            (Kind::Vec2, "d".into()),
+            (Kind::Vec4, "a".into(), 1),
+            (Kind::Vec2, "b".into(), 1),
+            (Kind::Float, "c".into(), 1),
+            (Kind::Vec2, "d".into(), 1),
         ]);
         assert_eq!(layout.fields["a"].0, 0);
         assert_eq!(layout.fields["b"].0, 16);
         assert_eq!(layout.fields["c"].0, 24);
         assert_eq!(layout.fields["d"].0, 32);
         assert_eq!(layout.size, 48);
+    }
+
+    #[test]
+    fn std140_vec4_array_offsets() {
+        let layout = UniformLayout::new(&[
+            (Kind::Float, "count".into(), 1),
+            (Kind::Vec4, "rects".into(), 8),
+            (Kind::Vec4, "styles".into(), 8),
+        ]);
+        assert_eq!(layout.fields["count"], (0, Kind::Float, 1));
+        assert_eq!(layout.fields["rects"], (16, Kind::Vec4, 8));
+        assert_eq!(layout.fields["styles"], (144, Kind::Vec4, 8));
+        assert_eq!(layout.size, 272);
     }
 }

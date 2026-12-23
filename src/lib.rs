@@ -17,7 +17,7 @@ pub use glass::{
     GlassSurface, GroupError, interaction_energy, preset, preset_with_tint, toward_tinted,
 };
 pub use menu::{MenuMetrics, MenuShadow, MenuStyle, SelectionHighlight, css_rgba};
-pub use morph::{GlassTone, MORPH_DROPS, MorphShape, SHADOW_BORDER, shadow_border};
+pub use morph::{GlassTone, MORPH_MAX_PARTS, MorphPart, MorphShape, SHADOW_BORDER, shadow_border};
 #[cfg(feature = "gpu")]
 pub use renderer::{GlassRenderer, Prepared};
 #[cfg(feature = "gpu")]

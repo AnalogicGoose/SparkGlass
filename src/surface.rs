@@ -1,4 +1,4 @@
-use crate::{GlassPreset, glam::vec2, interaction_energy};
+use crate::{GlassPreset, MorphShape, glam::vec2, interaction_energy};
 /// Shape and clip are [left, top, width, height] in device pixels.
 #[derive(Clone, Copy, Debug)]
 pub struct PaintGlass {
@@ -6,6 +6,21 @@ pub struct PaintGlass {
     pub clip: [f32; 4],
     pub corner_radius: f32,
     pub params: GlassParams,
+    /// Optional multi-part SDF outline rendered as one continuous glass surface.
+    pub morph: Option<MorphShape>,
+}
+
+impl PaintGlass {
+    /// Builds a surface driven by a generic [`MorphShape`] outline.
+    pub fn from_morph(shape: &MorphShape, clip: [f32; 4], params: GlassParams) -> Self {
+        Self {
+            shape: shape.visual_bounds(),
+            clip,
+            corner_radius: shape.parts().first().map_or(0.5, |p| p.radius),
+            params,
+            morph: Some(*shape),
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[allow(missing_docs)]
@@ -125,6 +140,7 @@ impl Glass {
                     opacity: 1.,
                     ..Default::default()
                 },
+                morph: None,
             };
         }
         let preset = self.preset();
@@ -168,7 +184,51 @@ impl Glass {
             clip,
             corner_radius: radius * scale,
             params,
+            morph: None,
         }
+    }
+
+    /// Build a multi-part morphing glass surface from a [`MorphShape`].
+    pub fn paint_morph(
+        self,
+        shape: &MorphShape,
+        clip: [f32; 4],
+        dark: bool,
+        slider: f32,
+    ) -> PaintGlass {
+        assert!(shape.scale.is_finite() && shape.scale > 0.);
+        let bounds = shape.bounds();
+        let width = bounds[2].max(1.);
+        let height = bounds[3].max(1.);
+        let preset = self.preset();
+        let built =
+            preset.build_surface(0, vec2(0., 0.), vec2(width, height), dark, 1.0, shape.scale);
+        let regular = built.material.tint_opacity >= 1.;
+        let grade = grade(dark, if regular { slider } else { 0.5 });
+        let params = GlassParams {
+            smoothing: built.geometry.smoothing(),
+            refraction: built.optics.refraction_strength,
+            depth: built.optics.depth,
+            dispersion: built.optics.dispersion,
+            frost: built.material.frost_radius,
+            light_intensity: built.lighting.intensity,
+            light_angle: built.lighting.angle_degrees,
+            splay: built.lighting.splay,
+            dark_tint: built.material.dark_tint,
+            tint: built.material.tint_opacity,
+            shadow: built.lighting.shadow_strength,
+            saturation: built.material.saturation,
+            brightness: built.material.brightness + grade.brightness,
+            contrast: built.material.contrast * grade.contrast,
+            clear_dimming: built.material.clear_dimming,
+            adaptive_response: built.material.adaptive_response,
+            ambient_reflection: built.material.ambient_reflection,
+            interaction: interaction_energy(built.interaction),
+            detail: if regular { grade.detail } else { 1. },
+            sidebar_page: None,
+            opacity: 1.,
+        };
+        PaintGlass::from_morph(shape, clip, params)
     }
 }
 /// How far the sidebar softens what lies beneath it, in points.
@@ -270,5 +330,21 @@ mod tests {
         assert!(detail.windows(2).all(|pair| pair[1] < pair[0]));
         assert_eq!(detail[10], 0.);
         assert!((grade(true, 0.471).detail - 1.).abs() < 0.02);
+    }
+
+    #[test]
+    fn paint_morph_uses_visual_bounds_and_preserves_shape() {
+        let shape = MorphShape::pill(vec2(100., 50.), vec2(80., 40.), 1.).with_circle(
+            vec2(160., 50.),
+            20.,
+            40.,
+        );
+        let clip = [0., 0., 512., 256.];
+        let painted = Glass::Card.paint_morph(&shape, clip, true, 0.5);
+        assert_eq!(painted.morph, Some(shape));
+        assert_eq!(painted.shape, shape.visual_bounds());
+        assert_eq!(painted.clip, clip);
+        assert_eq!(painted.corner_radius, 20.);
+        assert!(painted.params.dark_tint);
     }
 }

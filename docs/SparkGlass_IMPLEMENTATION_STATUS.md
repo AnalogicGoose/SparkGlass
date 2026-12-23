@@ -1,5 +1,15 @@
 # SparkGlass — Implementation Status
 
+## Generic multi-part morphing (`v0.6.0`)
+
+`src/morph.rs` replaces the Glint-specific `bar + drops[4]` layout with generic
+`MorphPart` / `MorphShape` primitives (up to `MORPH_MAX_PARTS = 8` rounded
+rectangles, panels, pills, or circles with per-part smooth-union `melt`).
+Both `src/glass.frag` and `src/glass_mask.frag` evaluate `eval_parts_sd` directly
+so **wgpu** (`GlassRenderer`, via `Glass::paint_morph` / `PaintGlass::from_morph`)
+and **Direct3D 11** (`D3d11Glass`) share one unified shader implementation with
+no `melting_shapes` text-replacement hack in `build.rs`.
+
 ## Current wgpu port
 
 The standalone renderer follows GoosicReborn 41425ee. See the [integration guide](../README.md).
