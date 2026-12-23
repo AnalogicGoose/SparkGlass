@@ -64,11 +64,14 @@ An urgent production fix can use a `hotfix/<slug>` branch cut from `main`. Merge
   `main`, `develop`, and `experimental`:
   - `lint` (`cargo fmt --all -- --check`, `cargo clippy --lib --no-default-features`,
     `cargo clippy --all-targets`)
-  - `rust-matrix` on Linux/macOS/Windows (tests across feature tiers, Windows `glint` tests +
+  - `rust-matrix` on Linux/Windows (tests across feature tiers, Windows `glint` tests +
     clippy, dependency hygiene, and `offscreen` render checks on Linux/Windows)
+  - `rust-macos` (`Rust (macos-latest)`) running alongside as a non-blocking check so hosted
+    macOS runner queue variability never deadlocks protected PRs
   - `package` (`cargo package` plus verification that `LICENSE` and `LICENSE-COMMERCIAL.md` are
     bundled)
-  - `CI Gate` aggregate status check used by branch protection.
+  - `CI Gate` aggregate status check requiring `lint`, `rust-matrix`, and `package` for branch
+    protection.
 - **Branch protection:**
   - `main`: PR required, required check `CI Gate` (up to date / strict), conversation resolution,
     no force-push, no deletion.

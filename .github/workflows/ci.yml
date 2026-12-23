@@ -97,7 +97,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [ubuntu-latest, macos-latest, windows-latest]
+                os: [ubuntu-latest, windows-latest]
         runs-on: ${{ matrix.os }}
         defaults:
             run:
@@ -129,14 +129,36 @@ jobs:
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
             - name: Render and check pixels
-              if: runner.os != 'macOS'
               run: cargo run --example offscreen -- frame.ppm
             - uses: actions/upload-artifact@v4
-              if: runner.os != 'macOS'
               with:
                   name: glass-${{ runner.os }}
                   path: frame.ppm
                   retention-days: 14
+
+    rust-macos:
+        name: Rust (macos-latest)
+        needs: guard
+        if: needs.guard.outputs.run_code == 'true'
+        timeout-minutes: 25
+        runs-on: macos-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  save-if: ${{ env.IS_CACHE_WRITER }}
+
+            - run: cargo test --lib --no-default-features
+            - run: cargo test --all-targets
+            - name: Check backend dependencies
+              run: |
+                  cargo tree -e normal,features > dependencies.txt
+                  if grep -E 'glow v|khronos-egl v|wgpu feature "(gles|webgl)"' dependencies.txt; then
+                      exit 1
+                  fi
 
     package:
         name: Cargo package verification
