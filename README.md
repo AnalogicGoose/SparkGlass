@@ -85,6 +85,48 @@ See the [complete rendering example](examples/offscreen.rs) and
 [renderer source](src/renderer.rs). The material passes and tint curves come
 from [GoosicReborn’s GPUI app](https://github.com/AnalogicGoose/GoosicReborn/tree/41425ee/apps/goosic-gpui).
 
+## Glint Glass
+
+<p align="center">
+  <img src="docs/assets/glint-glass.jpg" width="100%" alt="Glint Glass in light and dark: a bar with four drops, the drops melting into it, the bar growing, and an open panel with a glass button on it">
+  <br>
+  <sub>Rendered by the <a href="examples/glint_glass.rs">Glint Glass example</a>, halfway between clear and tinted</sub>
+</p>
+
+**Glint Glass** is the glass of Glint, AnalogicGoose's Windows launcher. It is
+the same material, from the same shader sources, drawn with Direct3D 11. It adds
+drops that melt into a bar, a bar that grows into a panel, and glass on glass
+that stays readable. Turn it on with the `glint` feature. It builds on Windows
+only and doesn't need wgpu.
+
+```toml
+[target.'cfg(windows)'.dependencies]
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", branch = "develop", default-features = false, features = ["glint"] }
+```
+
+```rust
+use spark_glass::{GlintGlass, GlintShape, GlintTone, glam::vec2};
+
+let mut glass = GlintGlass::new(&d3d11_device, GlintTone { dark: false, tint: 1.0 })?;
+
+// The canvas is the window: the glass, and about 40 logical pixels around it for
+// the shadow. The backdrop reaches `glint::border(scale)` pixels past the canvas;
+// `covered` is the part of it that holds an image (left, top, right, bottom).
+glass.prepare(width, height, scale, covered)?;
+
+// When the backdrop changes: copy it into this BGRA8 texture, then frost it.
+let backdrop = glass.backdrop();
+glass.blur();
+
+// Each frame: a bar, and a drop that melts into it as it comes near.
+let shape = GlintShape::pill(vec2(255.0, 65.0), vec2(430.0, 50.0), scale)
+    .with_drop(0, vec2(505.0, 65.0), 25.0, 40.0);
+glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
+```
+
+Your app owns the device, window, backdrop and timing. See the
+[complete example](examples/glint_glass.rs) for a panel with a button on it.
+
 ## Migrating from the OpenGL API
 
 This branch replaces the OpenGL renderer, C ABI and toolkit demos with a Rust

@@ -7,6 +7,21 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## Glint Glass (Direct3D 11) — checkpoint
+
+`src/glint/` draws the same material with Direct3D 11 (feature `glint`, Windows only). What to
+know before touching it, or `src/glass.frag`:
+
+- `build.rs` translates `glass.frag` and `blur.frag` to HLSL by plain text replacement. New GLSL that
+  HLSL spells differently (another `mat`, `mod`, `fract`, a matrix product...) needs a line there. The
+  build fails loudly, but only on Windows with the feature on; CI's Windows job covers that.
+- It also expects the `Params` block first, and every texture read spelled
+  `textureLod(sampler2D(name, goosic_sampler), ...)`. A new parameter compiles to 0 until `ps_glass` in
+  `lens.hlsl` sets it.
+- After changing a shader, run `cargo test --lib --features glint` on Windows: it compares the two
+  renderers pixel by pixel.
+- A drop wholly inside the bar must have a melt of 0, or it swells the bar's edges.
+
 ## Historical notes through v0.3.0
 
 > Written mid-session as a safety checkpoint (the operator has no way to

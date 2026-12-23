@@ -7,6 +7,41 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## Glint Glass (`feature = "glint"`, `src/glint/`)
+
+The glass of Glint, Analogic Goose's Windows launcher, as a second renderer next to the wgpu one.
+Not a phase of the roadmap: it was asked for directly. The WinUI 3 + ANGLE scaffold (Phase 6) stays
+paused and is not involved.
+
+- **One material.** `build.rs` restates `src/glass.frag` and `src/blur.frag` in HLSL and compiles
+  them with Windows' own compiler. There is no second copy of the material, so a change to those files
+  changes both renderers. It swaps one function (`merged_sd_shape`) and scales one call (`join_chord`),
+  and stops the build with a message if either has moved.
+- **`GlintShape`**: a bar and up to four drops as one distance field, with the pill growing into a
+  panel smoothly. `distance()` is the shader's sum in Rust.
+- **`GlintGlass`**: `prepare`, `backdrop`, `blur`, `draw`, and `stack` / `draw_stacked` for glass on
+  glass. Output is premultiplied BGRA.
+- **Values:** the material's are `GlassPreset::SearchPill`'s. The shadow's reach (40 DIPs, 20 for glass
+  on glass) and the tint (1.0) and veil (1.6) of glass on glass are Glint's as shipped, where a
+  person approved them; they are public fields.
+- **Not included:** desktop capture, springs, window and composition code. Those stay with the host.
+
+**Differences from the wgpu renderer, on purpose:** the shadow fades out at its reach instead of
+running on; a pill's eased ends fade away as it grows instead of switching off; glass on glass has a
+minimum tint and a veil; `u_interaction` is not wired up; `u_detail` and `u_opacity` stay at 1, so the
+tint is `GlassPreset`'s own and not `Glass::paint`'s slider.
+
+**Verified on Windows 11:**
+- Built from the v0.3.0 shaders, the compiled shaders were byte-identical to those in Glint's release
+  build. After the wgpu port, 25 rendered scenes (five tones) are still identical byte for byte.
+- Against `GlassRenderer` on a busy backdrop (bar, circle and panel; light, dark, halfway and clear):
+  at most 2 of 255 levels apart, 0.13 on average. Glass on glass: at most 1. Both comparisons are
+  tests (`cargo test --lib --features glint`).
+- The other tests run on Windows' software device, in CI as well: the outline, the shadow's reach,
+  readable text on any grey, drops connecting, and a bar growing without jumps.
+
+**Not verified:** Windows on ARM. No shared shader and nothing in the wgpu renderer changed.
+
 ## Historical notes through v0.3.0
 
 > Companion to [`SparkGlass_MASTER_ARCHITECTURE.md`](SparkGlass_MASTER_ARCHITECTURE.md) (design rationale, changes rarely) and [`SparkGlass_ROADMAP.md`](SparkGlass_ROADMAP.md) (the authoritative phase plan from Phase 8 onward — it renumbers/expands what the master doc calls "Phase 8" into Phases 8–11 plus several supporting sections; where the two disagree on phase numbering, the roadmap wins, since it's newer). This document tracks what has actually been built and verified, and is expected to change often. Phase numbers below follow the roadmap.
@@ -981,4 +1016,3 @@ side-by-side look against macOS before anyone changes them (see `AGENTS.md`, Cal
 **Verified:** no shader, renderer or FFI change, so goldens and `verify_backends.sh` are unaffected;
 new unit tests cover the preset's geometry and the tokens. CI's feature matrix builds and tests it.
 The C ABI does not expose presets or menu tokens yet.
-

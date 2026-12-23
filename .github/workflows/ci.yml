@@ -83,6 +83,11 @@ jobs:
 
             - run: cargo test --lib --no-default-features
             - run: cargo test --all-targets
+            - name: Glint Glass, the Direct3D 11 renderer
+              if: runner.os == 'Windows'
+              run: |
+                  cargo test --lib --no-default-features --features glint
+                  cargo test --all-targets --features glint
             - name: Check backend dependencies
               run: |
                   cargo tree -e normal,features > dependencies.txt

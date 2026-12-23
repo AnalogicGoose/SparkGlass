@@ -21,14 +21,39 @@ exclude = [
 [features]
 default = ["gpu"]
 gpu = ["dep:wgpu"]
+# Glint Glass: the Direct3D 11 renderer (`spark_glass::glint`), with melting
+# shapes and glass on glass. Windows only; does nothing elsewhere.
+glint = ["dep:windows"]
 
 [dependencies]
 glam = "0.27"
 wgpu = { version = "31.0.1", optional = true, default-features = false, features = ["std", "glsl", "dx12", "vulkan", "metal"] }
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", optional = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi_Common",
+] }
+
+# Compiles Glint Glass's shaders at build time.
+[target.'cfg(windows)'.build-dependencies]
+windows = { version = "0.101", optional = true, features = [
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D_Fxc",
+] }
+
 [dev-dependencies]
 pollster = "0.4"
+
+[target.'cfg(windows)'.dev-dependencies]
+image = { version = "0.24", default-features = false, features = ["jpeg", "png"] }
 
 [[example]]
 name = "offscreen"
 required-features = ["gpu"]
+
+[[example]]
+name = "glint_glass"
+required-features = ["glint"]

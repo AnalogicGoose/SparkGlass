@@ -2,6 +2,8 @@
 pub use glam;
 pub mod glass;
 pub mod menu;
+#[cfg(all(windows, feature = "glint"))]
+pub mod glint;
 mod surface;
 pub use surface::*;
 #[cfg(feature = "gpu")]
@@ -11,6 +13,8 @@ pub use glass::{
     GlassLighting, GlassMaterial, GlassOptics, GlassPreset, GlassQuality, GlassScene, GlassStyle,
     GlassSurface, GroupError, interaction_energy, preset, preset_with_tint, toward_tinted,
 };
+#[cfg(all(windows, feature = "glint"))]
+pub use glint::{GlintGlass, GlintShape, GlintTone};
 pub use menu::{MenuMetrics, MenuShadow, MenuStyle, SelectionHighlight, css_rgba};
 #[cfg(feature = "gpu")]
 pub use renderer::{GlassRenderer, Prepared};
