@@ -10,8 +10,6 @@ dual-licensing and CI protection.
   `Glass`, `sidebar.frag`) targeting Direct3D 12, Vulkan, and Metal.
 - The pure-CPU scene model, 13 presets, and menu tokens
   (`--no-default-features`) remain `glam`-only.
-- Archived OpenGL / C ABI releases remain available at tags `v0.2.0` and
-  `v0.3.0`.
 
 ## New (`Glint Glass`)
 
@@ -25,13 +23,11 @@ dual-licensing and CI protection.
 
 ## Licensing
 
-- Starting with **`v0.4.0`**, SparkGlass is dual-licensed under
+- SparkGlass is dual-licensed under
   **`GPL-3.0-only`** ([`LICENSE`](../LICENSE)) and the **Analogic Goose
   Commercial License** ([`LICENSE-COMMERCIAL.md`](../LICENSE-COMMERCIAL.md)).
 - Analogic Goose's proprietary applications (such as Glint) remain licensed
   directly by the copyright holder.
-- Prior releases (`v0.1.0`–`v0.3.0`) remain available under the **MIT
-  License** as originally published.
 
 ## CI & Repository Hygiene
 

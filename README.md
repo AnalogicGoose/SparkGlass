@@ -12,7 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.5.0` is the latest stable release. On **`experimental`** (`0.6.0-alpha.1`, `tag = "latest-experimental"`), SparkGlass introduces generic multi-part `MorphShape` SDFs (`MORPH_MAX_PARTS = 8`), cross-platform GPU morphing in the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer sharing the same unified shader. For the archived OpenGL / C ABI series, see [`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and [`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+`v0.5.0` is the latest stable release. On **`experimental`** (`0.6.0-alpha.1`, `tag = "latest-experimental"`), SparkGlass introduces generic multi-part `MorphShape` SDFs (`MORPH_MAX_PARTS = 8`), cross-platform GPU morphing in the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer sharing the same unified shader. The legacy OpenGL / C ABI series was retired in `v0.4.0`.
 
 ## Install & Release Channels
 
@@ -188,9 +188,7 @@ the re-exported `spark_glass::wgpu` types to match the renderer’s version.
 Disable default features if you only need the CPU scene model, presets, menu
 styles, and `MorphShape` SDFs.
 
-The archived OpenGL / C ABI series remains available at tags
-[`v0.2.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.2.0) and
-[`v0.3.0`](https://github.com/AnalogicGoose/SparkGlass/releases/tag/v0.3.0).
+The legacy OpenGL / C ABI series was retired in `v0.4.0`.
 
 ## Verification
 
@@ -204,10 +202,9 @@ also checks the rendered pixels on Windows and Linux and uploads both frames.
 
 ## License
 
-Starting with **`v0.4.0`**, SparkGlass is dual-licensed by **Analogic Goose**:
+SparkGlass is dual-licensed by **Analogic Goose**:
 
 - **Open Source:** [GNU General Public License v3.0 only (`GPL-3.0-only`)](LICENSE) — compatible with GPL-3.0 apps such as [GoosicReborn](https://github.com/AnalogicGoose/GoosicReborn).
 - **Commercial / Proprietary:** Closed-source or non-GPL-compatible use requires a commercial license — see [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md). Analogic Goose's own proprietary apps (including [Glint](https://github.com/AnalogicGoose/Glint)) are licensed directly by the copyright holder.
-- **Prior Releases (`v0.1.0`–`v0.3.0`):** The archived OpenGL / C ABI series remains available under the MIT License as originally published.
 
 [AnalogicGoose](https://github.com/AnalogicGoose)
