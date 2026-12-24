@@ -33,7 +33,7 @@ Apple-style feature-tier documentation, and introduces moving `latest` /
 ## C ABI Note
 
 The legacy C ABI (`src/ffi/`, `include/spark_glass.h`) was retired with the
-OpenGL renderer in `v0.4.0` and remains archived at tags `v0.2.0` and `v0.3.0`.
+OpenGL renderer in `v0.4.0`.
 
 ## Verified
 
