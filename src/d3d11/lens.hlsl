@@ -112,6 +112,7 @@ float4 ps_glass(V i) : SV_Target {
     u_ambient_reflection = ambient_reflection;
     u_interaction = 0;
     u_detail = tone_ends.w;
+    u_inactive = 0;
     u_control_tone = control_tone;
     u_panel_tone = panel_tone;
     u_tone_ends = tone_ends;

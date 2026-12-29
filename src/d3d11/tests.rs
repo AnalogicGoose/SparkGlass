@@ -372,6 +372,7 @@ fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGla
             ambient_reflection: built.material.ambient_reflection,
             interaction: 0.0,
             detail,
+            inactive: false,
             softness: PANEL_SOFTNESS,
             tone: curves,
             sidebar_page: None,
