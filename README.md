@@ -12,7 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.6.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
+`v0.7.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
 
 ## Install & Release Channels
 
@@ -23,7 +23,7 @@ Pick either a moving channel tag or an exact release tag in `Cargo.toml`:
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest" }
 
 # Pinned stable release
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.6.0" }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.7.0" }
 
 # Latest experimental snapshot (auto-updated on every push to `experimental`)
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest-experimental" }
