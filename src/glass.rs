@@ -419,9 +419,10 @@ impl GlassScene {
 /// Sane semantic defaults. Product code should choose these rather than pass
 /// shader constants around.
 ///
-/// Frost/tint are calibrated against macOS 27.3 `.glassEffect()` captures at
-/// 1x: Regular frosts by 28 px and Clear (the 0.15 tint) by 4.5 px, the values
-/// the shader's fitted curves assume. Prominent has no native counterpart that
+/// Lengths are in points. Frost/tint are calibrated against macOS 27.3
+/// `.glassEffect()` captures, taken at 2x: there Regular frosts by 28 px and
+/// Clear (the 0.15 tint) by 4.5 px, and the edge bends over 30 px, the values
+/// the shader's fitted curves assume. Apple's glass has no colour fringes. Prominent has no native counterpart that
 /// was measured; it keeps its earlier ratio to Regular.
 /// `refraction_strength`/`depth`/`dispersion`/lighting stay flat across
 /// styles below because that also matches the reference: those values were
@@ -429,9 +430,9 @@ impl GlassScene {
 /// light/dark variant.
 pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics, GlassLighting) {
     let (frost_radius, tint_opacity) = match style {
-        GlassStyle::Thin | GlassStyle::Control => (4.5, 0.15),
-        GlassStyle::Regular | GlassStyle::Navigation => (28.0, 1.0),
-        GlassStyle::Prominent => (40.0, 1.0),
+        GlassStyle::Thin | GlassStyle::Control => (2.25, 0.15),
+        GlassStyle::Regular | GlassStyle::Navigation => (14.0, 1.0),
+        GlassStyle::Prominent => (20.0, 1.0),
     };
     (
         GlassMaterial {
@@ -447,8 +448,8 @@ pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics
         },
         GlassOptics {
             refraction_strength: 2.0,
-            depth: 30.0,
-            dispersion: 0.2,
+            depth: 15.0,
+            dispersion: 0.0,
             surface_curvature: 0.6,
         },
         GlassLighting {
@@ -462,7 +463,7 @@ pub fn preset(style: GlassStyle, dark_tint: bool) -> (GlassMaterial, GlassOptics
 
 /// At the clear end of Goosic's Liquid Glass slider, the share of frost radius
 /// kept to match macOS 27.3 `.glassEffect(.clear)`, which frosts by 4.5 px at
-/// 1x where Regular frosts by 28 px.
+/// 2x where Regular frosts by 28 px.
 pub const CLEAR_FROST_FACTOR: f32 = 4.5 / 28.0;
 
 /// At the clear end of Goosic's Liquid Glass slider, the share of tint fill
@@ -674,7 +675,7 @@ mod tests {
     #[test]
     fn thin_preset_preserves_the_clear_material_values() {
         let (material, optics, lighting) = preset(GlassStyle::Thin, false);
-        assert_eq!(material.frost_radius, 4.5);
+        assert_eq!(material.frost_radius, 2.25);
         assert_eq!(material.tint_opacity, 0.15);
         assert_eq!(optics.refraction_strength, 2.0);
         assert_eq!(lighting.intensity, 0.25);
@@ -929,11 +930,11 @@ mod tests {
         let (clear_mat, clear_opt, clear_lit) =
             preset_with_tint(GlassStyle::Regular, false, 0.0, 2.0);
 
-        assert_eq!(tinted_mat.frost_radius, 56.0);
+        assert_eq!(tinted_mat.frost_radius, 28.0);
         assert_eq!(tinted_mat.tint_opacity, 1.0);
-        assert_eq!(tinted_opt.depth, 60.0);
+        assert_eq!(tinted_opt.depth, 30.0);
 
-        assert_eq!(clear_mat.frost_radius, 56.0 * CLEAR_FROST_FACTOR);
+        assert_eq!(clear_mat.frost_radius, 28.0 * CLEAR_FROST_FACTOR);
         assert_eq!(clear_mat.tint_opacity, CLEAR_TINT_FACTOR);
         assert_eq!(clear_opt.depth, tinted_opt.depth);
         assert_eq!(

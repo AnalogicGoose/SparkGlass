@@ -9,7 +9,9 @@ pub mod menu;
 pub mod morph;
 pub mod motion;
 mod surface;
+pub mod tone;
 pub use surface::*;
+pub use tone::{Look, Sharpness, Tone};
 #[cfg(feature = "gpu")]
 pub mod renderer;
 #[cfg(all(windows, feature = "d3d11"))]

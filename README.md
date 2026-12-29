@@ -80,10 +80,12 @@ let pill = Glass::PlayerPill.paint(
 ```
 
 The [surface presets](src/surface.rs) include docked and floating sidebars,
-cards, search fields and clear controls. The tint slider adjusts detail, contrast and brightness on regular glass.
+cards, search fields and clear controls. The tint slider adjusts tone, detail and frost the way macOS does.
 Pass `0.0` for the clearest setting, `0.5` for Goosic’s default or `1.0` for the
 strongest tint. Light and dark appearances use separate curves.
-Clear controls and sidebars keep their own appearance. For reduced transparency,
+Clear controls keep their tone and go from see-through to frosted. Sidebars keep their own appearance.
+`Glass::paint_look` takes a `Look`, which adds the system's increased contrast; a host with its own
+renderer gets the material alone from `Glass::params`. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
 ## Morphing Shapes (Core CPU)

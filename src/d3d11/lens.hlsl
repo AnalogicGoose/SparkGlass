@@ -31,9 +31,13 @@ cbuffer C : register(b0) {
     float capsule;          // 1 = the bar is a capsule, 0 = a panel
     float stacked;          // 1 = lies on other glass
     float veil;             // how much it dims what is bright behind it
+    float4 control_tone;
+    float4 panel_tone;
+    float4 tone_ends;       // and in w the share of detail that shows through
 };
 Texture2D t0 : register(t0); // the desktop
 Texture2D t1 : register(t1); // the same, blurred
+Texture2D t2 : register(t2); // the same, as softly as a panel shows its detail
 SamplerState smp : register(s0);
 static float dimming = 0;   // `veil`, inside the glass
 
@@ -107,7 +111,10 @@ float4 ps_glass(V i) : SV_Target {
     u_adaptive_response = adaptive_response;
     u_ambient_reflection = ambient_reflection;
     u_interaction = 0;
-    u_detail = 1;
+    u_detail = tone_ends.w;
+    u_control_tone = control_tone;
+    u_panel_tone = panel_tone;
+    u_tone_ends = tone_ends;
     u_opacity = 1;
     u_merge_center = 0;
     u_merge_size = 0;

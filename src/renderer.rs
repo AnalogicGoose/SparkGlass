@@ -1,5 +1,5 @@
 //! Host-owned wgpu rendering with Vulkan GLSL shaders.
-use crate::{GLASS_MARGIN, PaintGlass};
+use crate::{GLASS_MARGIN, GlassParams, PaintGlass};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -334,6 +334,8 @@ struct Targets {
     scene: Target,
     blur: Target,
     blur_tmp: Target,
+    /// The backdrop as softly as a panel shows its detail.
+    soft: Target,
     glow: Target,
     glow_tmp: Target,
     /// Stands for a stack mask with no glass in it.
@@ -358,6 +360,7 @@ impl Targets {
             scene: Target::new(d, "glass_scene", f, width, height),
             blur: Target::new(d, "glass_blur", f, hw, hh),
             blur_tmp: Target::new(d, "glass_blur_tmp", f, hw, hh),
+            soft: Target::new(d, "glass_soft", f, hw, hh),
             glow: Target::new(d, "glass_glow", f, gw, gh),
             glow_tmp: Target::new(d, "glass_glow_tmp", f, gw, gh),
             // A new texture is zeroed, which is an empty mask.
@@ -418,7 +421,13 @@ pub struct GlassRenderer {
 /// Every glass of one group goes through the blur together, so they must want the same one.
 fn alike(a: &PaintGlass, b: &PaintGlass) -> bool {
     a.params.frost == b.params.frost
+        && a.params.softness == b.params.softness
         && a.params.sidebar_page.is_some() == b.params.sidebar_page.is_some()
+}
+
+/// Whether a glass shows detail softer than the shader makes it by itself.
+fn shows_soft(params: &GlassParams) -> bool {
+    params.softness > 0. && params.detail > 0.
 }
 
 /// How far from a glass its blur takes in the frame.
@@ -482,9 +491,9 @@ impl GlassRenderer {
     /// Prepares for a frame with `glass_count` surfaces.
     pub fn begin_frame(&mut self, width: u32, height: u32, glass_count: usize) {
         assert!(width > 0 && height > 0);
-        // At most eight a surface: two three-draw blurs (backdrop and mask, or a sidebar's near
-        // and glow), the glass and its mask.
-        let needed = (glass_count as u64 * 8).max(8);
+        // At most eleven a surface: three three-draw blurs (backdrop, its soft copy and mask, or
+        // a sidebar's near and glow), the glass and its mask.
+        let needed = (glass_count as u64 * 11).max(11);
         if needed > self.slots {
             self.slots = needed.next_power_of_two();
             self.uniforms = Self::uniform_buffer(&self.device, self.slots);
@@ -685,7 +694,7 @@ impl GlassRenderer {
         let params = shown.first()?.0.params;
         let sidebar = params.sidebar_page.is_some();
         let sigma = params.frost * 0.5;
-        let reads = blur_reach(params.frost);
+        let reads = blur_reach(params.frost.max(params.softness));
         // A sidebar's glow is a blur of this blur, and reaches much further.
         let glow = if sidebar {
             3. * GLOW_SIGMA * params.frost / SIDEBAR_BLUR + 4. * GLOW_SHRINK as f32
@@ -737,6 +746,17 @@ impl GlassRenderer {
                 .map(|(glass, reach)| self.sidebar_draw(targets, glass, reach.painted))
                 .collect();
             return Some(Prepared { sidebar, draws });
+        }
+        if shows_soft(&params) {
+            self.blur_into(
+                encoder,
+                &targets.scene.view,
+                &targets.soft,
+                &targets.blur_tmp,
+                params.softness * 0.5,
+                &regions,
+                2.,
+            );
         }
 
         let stacked: Vec<_> = regions
@@ -862,6 +882,7 @@ impl GlassRenderer {
         let params = glass.params;
         let (width, height) = (targets.width as f32, targets.height as f32);
         let (rect, center, shape) = placement(glass);
+        let [control_tone, panel_tone, tone_ends] = params.tone.uniforms();
         let mut uniforms = Uniforms::new(&self.glass.layout);
         uniforms
             .set("u_rect", &rect)
@@ -889,6 +910,9 @@ impl GlassRenderer {
             .set("u_ambient_reflection", &[params.ambient_reflection])
             .set("u_interaction", &[params.interaction])
             .set("u_detail", &[params.detail])
+            .set("u_control_tone", &control_tone)
+            .set("u_panel_tone", &panel_tone)
+            .set("u_tone_ends", &tone_ends)
             .set("u_opacity", &[params.opacity])
             .set("u_merge", &[0.0]);
         let bytes = uniforms.bytes;
@@ -897,7 +921,17 @@ impl GlassRenderer {
             Some(mask) if stacked => &mask.blur,
             _ => &targets.no_mask,
         };
-        let textures = [&targets.scene.view, &targets.blur.view, &mask.view];
+        let soft = if shows_soft(&params) {
+            &targets.soft
+        } else {
+            &targets.scene
+        };
+        let textures = [
+            &targets.scene.view,
+            &targets.blur.view,
+            &soft.view,
+            &mask.view,
+        ];
         Draw {
             bind_group: self.bind(&self.glass, at, &textures),
             scissors: vec![painted.scissor(1., (width, height))],

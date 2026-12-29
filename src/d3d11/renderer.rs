@@ -9,6 +9,7 @@ use windows::core::{Error, Result};
 
 use crate::glass::{GlassPreset, GlassSurface};
 use crate::morph::{GlassTone, MORPH_DROPS, MorphShape, shadow_border};
+use crate::tone::PANEL_SOFTNESS;
 use glam::vec2;
 
 const VS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/vs.cso"));
@@ -47,6 +48,10 @@ struct Constants {
     capsule: f32,
     stacked: f32,
     veil: f32,
+    control_tone: [f32; 4],
+    panel_tone: [f32; 4],
+    /// Its last component is the share of detail that shows through.
+    tone_ends: [f32; 4],
 }
 
 /// `blur.hlsl`'s constant buffer.
@@ -76,10 +81,30 @@ struct Image {
 /// The textures, a little larger than the canvas: from `prepare` to `release`.
 struct Images {
     backdrop: Image,
-    /// Half size: the frosted image, and the blur's first pass.
-    blur: [Image; 2],
+    blur: Blurred,
     /// The glass below as glass on it sees it, and that frosted. Only while there is some.
-    under: Option<(Image, [Image; 2])>,
+    under: Option<(Image, Blurred)>,
+}
+
+/// What the glass shows of an image, at half its size.
+struct Blurred {
+    frost: Image,
+    /// As softly as a panel shows its detail.
+    soft: Image,
+    /// A blur's first pass.
+    first: Image,
+}
+
+impl Blurred {
+    /// For an image of `w` by `h` pixels.
+    fn new(device: &ID3D11Device, w: u32, h: u32) -> Result<Self> {
+        let half = || image(device, w.div_ceil(2), h.div_ceil(2), true);
+        Ok(Self {
+            frost: half()?,
+            soft: half()?,
+            first: half()?,
+        })
+    }
 }
 
 /// Where a pass draws: the part of the canvas (corner and size in pixels), and
@@ -251,13 +276,9 @@ impl D3d11Glass {
         let border = shadow_border(scale);
         let (w, h) = (w + 2 * border, h + 2 * border);
         if self.images.is_none() || self.size != (w, h) {
-            let half = (w.div_ceil(2), h.div_ceil(2));
             self.images = Some(Images {
                 backdrop: image(&self.device, w, h, false)?,
-                blur: [
-                    image(&self.device, half.0, half.1, true)?,
-                    image(&self.device, half.0, half.1, true)?,
-                ],
+                blur: Blurred::new(&self.device, w, h)?,
                 under: None,
             });
         }
@@ -310,14 +331,14 @@ impl D3d11Glass {
         shader: &ID3D11PixelShader,
         target: &Option<ID3D11RenderTargetView>,
         viewport: [f32; 4],
-        inputs: [Option<ID3D11ShaderResourceView>; 2],
+        inputs: [Option<ID3D11ShaderResourceView>; 3],
     ) {
         let c = &self.context;
         unsafe {
             c.UpdateSubresource(buffer, 0, None, constants as *const T as _, 0, 0);
             c.PSSetConstantBuffers(0, Some(&[Some(buffer.clone())]));
             // Unbound first: one pass's target is the next one's input.
-            c.PSSetShaderResources(0, Some(&[None, None]));
+            c.PSSetShaderResources(0, Some(&[None, None, None]));
             c.OMSetRenderTargets(Some(std::slice::from_ref(target)), None);
             c.RSSetViewports(Some(&[D3D11_VIEWPORT {
                 TopLeftX: viewport[0],
@@ -333,15 +354,15 @@ impl D3d11Glass {
         }
     }
 
-    /// Frosts the backdrop as the wgpu renderer does: halved, then blurred
-    /// across and down. Needed after the image changes, not on every frame.
+    /// Softens and frosts the backdrop as the wgpu renderer does: halved, then
+    /// blurred across and down. Needed after the image changes, not on every frame.
     pub fn blur(&self) {
         if let Some(images) = &self.images {
             self.frost(&images.backdrop, &images.blur);
         }
     }
 
-    fn frost(&self, source: &Image, [frost, first]: &[Image; 2]) {
+    fn frost(&self, source: &Image, blurred: &Blurred) {
         let (w, h) = (
             self.size.0.div_ceil(2) as f32,
             self.size.1.div_ceil(2) as f32,
@@ -351,29 +372,34 @@ impl D3d11Glass {
             valid: self.valid,
             ..Default::default()
         };
-        let sigma = material(self.tone, self.scale).material.frost_radius * 0.5;
-        let across = Blur {
-            direction: [1.0, 0.0],
-            sigma,
-            ..halve
-        };
-        let down = Blur {
-            direction: [0.0, 1.0],
-            ..across
-        };
+        let frost = material(self.tone, self.scale).material.frost_radius;
+        // The shape may still grow into a panel, so its detail is always at hand.
+        let soft = PANEL_SOFTNESS * self.scale;
+        let first = &blurred.first;
         self.begin();
-        for (step, from, to) in [
-            (halve, source, frost),
-            (across, frost, first),
-            (down, first, frost),
-        ] {
-            self.pass(
-                (&self.blur_constants, &step),
-                &self.ps_blur,
-                &to.rtv,
-                [0.0, 0.0, w, h],
-                [Some(from.srv.clone()), None],
-            );
+        for (radius, blurred) in [(frost, &blurred.frost), (soft, &blurred.soft)] {
+            let across = Blur {
+                direction: [1.0, 0.0],
+                sigma: radius * 0.5,
+                ..halve
+            };
+            let down = Blur {
+                direction: [0.0, 1.0],
+                ..across
+            };
+            for (step, from, to) in [
+                (halve, source, blurred),
+                (across, blurred, first),
+                (down, first, blurred),
+            ] {
+                self.pass(
+                    (&self.blur_constants, &step),
+                    &self.ps_blur,
+                    &to.rtv,
+                    [0.0, 0.0, w, h],
+                    [Some(from.srv.clone()), None, None],
+                );
+            }
         }
     }
 
@@ -389,7 +415,7 @@ impl D3d11Glass {
         self.begin();
         self.glass(
             shape,
-            (&images.backdrop, &images.blur[0]),
+            (&images.backdrop, &images.blur),
             &rtv,
             [offset.x as f32, offset.y as f32],
             self.canvas(),
@@ -420,17 +446,13 @@ impl D3d11Glass {
         let (w, h) = self.size;
         let images = self.images.as_mut().ok_or_else(Error::empty)?;
         if images.under.is_none() {
-            let half = (w.div_ceil(2), h.div_ceil(2));
             images.under = Some((
                 image(&self.device, w, h, true)?,
-                [
-                    image(&self.device, half.0, half.1, true)?,
-                    image(&self.device, half.0, half.1, true)?,
-                ],
+                Blurred::new(&self.device, w, h)?,
             ));
         }
         let images = self.images.as_ref().ok_or_else(Error::empty)?;
-        let (under, frosted) = images.under.as_ref().ok_or_else(Error::empty)?;
+        let (under, blurred) = images.under.as_ref().ok_or_else(Error::empty)?;
         let border = self.border as f32;
         self.begin();
         unsafe {
@@ -439,14 +461,14 @@ impl D3d11Glass {
         }
         self.glass(
             shape,
-            (&images.backdrop, &images.blur[0]),
+            (&images.backdrop, &images.blur),
             &under.rtv,
             [border; 2],
             self.canvas(),
         );
         self.end();
         lay(&under.tex, border)?;
-        self.frost(under, frosted);
+        self.frost(under, blurred);
         self.end();
         Ok(())
     }
@@ -470,7 +492,7 @@ impl D3d11Glass {
         size: [f32; 2],
     ) -> Result<()> {
         let under = self.images.as_ref().and_then(|i| i.under.as_ref());
-        let (under, frosted) = under.ok_or_else(Error::empty)?;
+        let (under, blurred) = under.ok_or_else(Error::empty)?;
         let mut rtv = None;
         unsafe {
             self.device
@@ -479,7 +501,7 @@ impl D3d11Glass {
         self.begin();
         self.glass(
             shape,
-            (under, &frosted[0]),
+            (under, blurred),
             &rtv,
             [offset.x as f32, offset.y as f32],
             Region {
@@ -495,7 +517,8 @@ impl D3d11Glass {
 
     fn end(&self) {
         unsafe {
-            self.context.PSSetShaderResources(0, Some(&[None, None]));
+            self.context
+                .PSSetShaderResources(0, Some(&[None, None, None]));
             self.context.OMSetRenderTargets(None, None);
         }
     }
@@ -503,7 +526,7 @@ impl D3d11Glass {
     fn glass(
         &self,
         shape: &MorphShape,
-        (sharp, frosted): (&Image, &Image),
+        (sharp, blurred): (&Image, &Blurred),
         rtv: &Option<ID3D11RenderTargetView>,
         offset: [f32; 2],
         region: Region,
@@ -513,6 +536,9 @@ impl D3d11Glass {
             tone.tint = tone.tint.max(self.stacked_tint);
         }
         let glass = material(tone, self.scale);
+        let (curves, detail) = glass.material.tone();
+        let [control_tone, panel_tone, mut tone_ends] = curves.uniforms();
+        tone_ends[3] = detail;
         // A pop scales the glass whole, lens and all.
         let pop = shape.scale / self.scale;
         let border = self.border as f32;
@@ -552,13 +578,16 @@ impl D3d11Glass {
             } else {
                 0.0
             },
+            control_tone,
+            panel_tone,
+            tone_ends,
         };
         self.pass(
             (&self.constants, &constants),
             &self.ps_glass,
             rtv,
             [offset[0], offset[1], canvas[0], canvas[1]],
-            [Some(sharp.srv.clone()), Some(frosted.srv.clone())],
+            [sharp, &blurred.frost, &blurred.soft].map(|image| Some(image.srv.clone())),
         );
     }
 }
