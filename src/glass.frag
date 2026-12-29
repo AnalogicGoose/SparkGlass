@@ -25,6 +25,7 @@ layout(set = 0, binding = 0, std140) uniform Params {
     float u_ambient_reflection;
     float u_interaction;
     float u_detail;
+    float u_inactive;
     vec4 u_control_tone;
     vec4 u_panel_tone;
     vec4 u_tone_ends;
@@ -177,6 +178,15 @@ const vec3 RING_FALLOFF = vec3(2.533, 1.161, 0.447);
 const vec3 HAIRLINE_CURVE = vec3(0.830, 1.0, 0.491);
 const vec3 HAIRLINE_FALLOFF = vec3(2.23, 4.24, 1.436);
 const float RING_REACH = 2.4;
+
+// In a window that is not the active one (u_inactive) no light falls on the glass. What is left of
+// its edge is a stroke in the pixel outside it, all the way round: full where the edge faces a side,
+// this share of it where it faces up or down (Clear, Regular). It darkens the frost, or the glass
+// where that is darker, by a + b t for a brightness t.
+const float OUTLINE_PEAK = 0.92; // `edge_tent` at the centre of that pixel
+const vec2 OUTLINE_TOP = vec2(0.0, 0.667);
+const vec2 OUTLINE_CLEAR = vec2(0.734, -0.494);
+const vec2 OUTLINE_REGULAR = vec2(0.5625, -0.3745);
 
 // Share of the softened backdrop kept under the frost, fitted to native
 // captures. The slider decides it (u_detail); a Regular panel keeps none.
@@ -441,16 +451,21 @@ float by_kind(vec3 value) {
     return mix(mix(value.x, value.y, large_regular()), value.z, continuous_corner());
 }
 
-// Dark ring around the edge, applied to the composited pixel.
-float layer_ring(float sd, vec2 nr, vec3 backdrop) {
-    float reg_amt = regular_amount();
-    float t = dot(backdrop, vec3(0.2126, 0.7152, 0.0722));
+// The profile across the edge of the stroke just outside it.
+float edge_tent(float sd) {
     float s = sd / calibration_scale();
     // On a display of one pixel a point the lines are thinner than a pixel, which would break them
     // up on a curve: they stay as wide as at 2x there and get fainter instead.
     float thin = min(calibration_scale(), 1.0);
     float reach = s > RING_CENTER ? RING_OUTER : RING_INNER;
-    float tent = thin * clamp(1.0 - thin * abs(s - RING_CENTER) / reach, 0.0, 1.0);
+    return thin * clamp(1.0 - thin * abs(s - RING_CENTER) / reach, 0.0, 1.0);
+}
+
+// Dark ring around the edge, applied to the composited pixel.
+float layer_ring(float sd, vec2 nr, vec3 backdrop) {
+    float reg_amt = regular_amount();
+    float t = dot(backdrop, vec3(0.2126, 0.7152, 0.0722));
+    float tent = edge_tent(sd);
     vec2 strength = mix(RING_CLEAR, mix(RING_LIGHT, RING_DARK, u_tint_mode), reg_amt);
     float ring = max(strength.x + strength.y * t, 0.0)
         * edge_strength(abs(nr.x), by_kind(RING_CURVE), by_kind(RING_FALLOFF));
@@ -528,6 +543,17 @@ vec3 clear_rim_gain(vec3 p3) {
     return (1.376 + 2.427 * p3) * (1.0 - smoothstep(0.654, 1.0, p3));
 }
 
+// The edge of glass in a window that is not the active one, over the composited pixel. Like the tint
+// it works on P3-encoded values, on what the glass blurs and not on the backdrop itself.
+vec3 layer_inactive_outline(vec3 col, float sd, vec2 nr) {
+    float stroke = min(edge_tent(sd) / OUTLINE_PEAK, 1.0)
+        * mix(mix(OUTLINE_TOP.x, OUTLINE_TOP.y, regular_amount()), 1.0, nr.x * nr.x);
+    vec3 frost = textureLod(sampler2D(u_scene_blur, goosic_sampler), screen_uv(v_px), 0.0).rgb;
+    vec3 darker = min(srgb_to_p3(frost), layer_tint_p3(frost));
+    vec2 strength = mix(OUTLINE_CLEAR, OUTLINE_REGULAR, regular_amount());
+    return mix(col, p3_to_srgb(darker * (1.0 - max(strength.x + strength.y * darker, 0.0))), stroke);
+}
+
 // ---------------------------------------------------------------------------
 // Capa 2: "Glass Effect"
 // ---------------------------------------------------------------------------
@@ -595,7 +621,8 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, float outline, vec2 n2) {
     vec2 frost_offset = -n2 * (FROST_LENS * (1.0 - t) * scale);
 
     vec3 soft = sample_soft(v_px, offset);
-    float softened = reg_amt * panel_share(SOFT_SIDE.x, SOFT_SIDE.y);
+    // Without the light every size is soft.
+    float softened = reg_amt * max(panel_share(SOFT_SIDE.x, SOFT_SIDE.y), u_inactive);
     if (softened > 0.0) {
         vec3 softer = textureLod(sampler2D(u_scene_soft, goosic_sampler), screen_uv(v_px + offset), 0.0).rgb;
         soft = mix(soft, softer, softened);
@@ -649,7 +676,7 @@ vec3 layer_glass(vec2 p, vec2 half_size, float sd, float outline, vec2 n2) {
     vec3 regular_gain = REGULAR_RIM_GAIN * max(1.0 + regular_chroma * rim_chroma, 0.0);
     vec3 gain = mix(clear_gain, regular_gain, reg_amt);
     float shade = body_shading(p, half_size, d, nr, ca, sa) * mix(1.0, BODY_DARK_SCALE, u_tint_mode);
-    tinted *= 1.0 - reg_amt * compact * shade;
+    tinted *= 1.0 - reg_amt * compact * shade * (1.0 - u_inactive);
     float strength = light_scale * (1.0 + 0.25 * local_busyness);
     col = p3_to_srgb_ext(tinted + g_light_scale * strength * gain * (line + glow));
 
@@ -702,6 +729,10 @@ void main() {
     if (coverage > 0.0) {
         col = mix(backdrop, layer_glass(p, half_size, sd, sd_fill, n2), coverage);
     }
-    col *= 1.0 - layer_ring(sd_fill + chord, nr, backdrop);
+    if (u_inactive > 0.5) {
+        col = layer_inactive_outline(col, sd_fill + chord, nr);
+    } else {
+        col *= 1.0 - layer_ring(sd_fill + chord, nr, backdrop);
+    }
     goosic_frag_color = vec4(clamp(col, 0.0, 1.0), u_opacity);
 }

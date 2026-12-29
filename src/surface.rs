@@ -30,6 +30,8 @@ pub struct GlassParams {
     pub interaction: f32,
     /// The share of the backdrop that shows through the frost with its detail.
     pub detail: f32,
+    /// Whether the window is not the active one, whose glass has an outline instead of light.
+    pub inactive: bool,
     /// The sigma of the Gaussian that softens this detail, in pixels. At 0 the shader softens it by
     /// itself, as little as Apple does on a control.
     pub softness: f32,
@@ -110,7 +112,7 @@ impl Glass {
         let look = Look {
             dark,
             slider,
-            contrast: false,
+            ..Default::default()
         };
         self.paint_look(bounds, scale, &look, page)
     }
@@ -179,7 +181,12 @@ impl Glass {
             (Tone::clear(look), Sharpness::clear(look))
         };
         // Over darkened clear glass Apple's rim light is half as strong.
-        let light = if look.contrast && !regular { 0.5 } else { 1. };
+        let light = match (look.inactive, look.contrast && !regular) {
+            (true, _) => 0.,
+            (false, true) => 0.5,
+            (false, false) => 1.,
+        };
+        let shadow = if look.inactive { 0. } else { 1. };
         let params = GlassParams {
             smoothing: built.geometry.smoothing(),
             refraction: built.optics.refraction_strength,
@@ -191,7 +198,7 @@ impl Glass {
             splay: built.lighting.splay,
             dark_tint: built.material.dark_tint,
             tint: built.material.tint_opacity,
-            shadow: built.lighting.shadow_strength,
+            shadow: built.lighting.shadow_strength * shadow,
             saturation: built.material.saturation,
             brightness: built.material.brightness,
             contrast: built.material.contrast,
@@ -200,6 +207,7 @@ impl Glass {
             ambient_reflection: built.material.ambient_reflection,
             interaction: interaction_energy(built.interaction),
             detail: sharpness.detail,
+            inactive: look.inactive,
             softness: sharpness.softness * scale,
             tone,
             sidebar_page: None,

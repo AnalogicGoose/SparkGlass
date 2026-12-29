@@ -84,8 +84,9 @@ cards, search fields and clear controls. The tint slider adjusts tone, detail an
 Pass `0.0` for the clearest setting, `0.5` for Goosic’s default or `1.0` for the
 strongest tint. Light and dark appearances use separate curves.
 Clear controls keep their tone and go from see-through to frosted. Sidebars keep their own appearance.
-`Glass::paint_look` takes a `Look`, which adds the system's increased contrast; a host with its own
-renderer gets the material alone from `Glass::params`. For reduced transparency,
+`Glass::paint_look` takes a `Look`, which adds the system's increased contrast and `inactive`, for a
+window that is not the active one: macOS takes the light off its glass at once, without a fade. A host
+with its own renderer gets the material alone from `Glass::params`. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
 ## Morphing Shapes (Core CPU)
