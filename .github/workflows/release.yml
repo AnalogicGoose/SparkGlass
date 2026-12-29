@@ -88,6 +88,11 @@ jobs:
                   cargo test --lib --no-default-features --features d3d11
                   cargo test --all-targets --features d3d11
                   cargo clippy --all-targets --features d3d11 -- -D warnings
+            - name: Live desktop (desktop)
+              if: runner.os == 'Windows'
+              run: |
+                  cargo test --lib --no-default-features --features desktop
+                  cargo clippy --lib --tests --no-default-features --features desktop -- -D warnings
             - name: Install software Vulkan
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers

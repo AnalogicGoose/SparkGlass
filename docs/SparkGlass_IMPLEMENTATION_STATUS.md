@@ -7,6 +7,17 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## Live desktop and motion (`src/desktop.rs`, `src/motion.rs`)
+
+The owner asked on 2026-12-29 for every glass change to live here instead of in one host, so
+desktop capture and springs are now part of the crate; earlier notes leave them to the host.
+
+- **`desktop`** (Windows, feature `desktop`): `DesktopFeed` compares each new picture of its
+  region with the last, so a host redraws only for a visible change. Region arithmetic and the
+  feed's ending are tested in CI. Following a real desktop, HDR screens and the processor use
+  still need a check on a real PC.
+- **`motion`** (every platform): `Spring` and `Sprung`, checked against the equation of motion.
+
 ## Glint Glass (`feature = "glint"`, `src/glint/`)
 
 The glass of Glint, Analogic Goose's Windows launcher, as a second renderer next to the wgpu one.
