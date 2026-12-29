@@ -12,7 +12,7 @@ drawn. Your app keeps control of the window, input and render loop.
   <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
 </p>
 
-`v0.5.0` ships a pure-CPU core (including `MorphShape` SDFs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer. The legacy OpenGL / C ABI series was retired in `v0.4.0`.
+`v0.6.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
 
 ## Install & Release Channels
 
@@ -23,7 +23,7 @@ Pick either a moving channel tag or an exact release tag in `Cargo.toml`:
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest" }
 
 # Pinned stable release
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.5.0" }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.6.0" }
 
 # Latest experimental snapshot (auto-updated on every push to `experimental`)
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest-experimental" }
@@ -80,10 +80,12 @@ let pill = Glass::PlayerPill.paint(
 ```
 
 The [surface presets](src/surface.rs) include docked and floating sidebars,
-cards, search fields and clear controls. The tint slider adjusts detail, contrast and brightness on regular glass.
+cards, search fields and clear controls. The tint slider adjusts tone, detail and frost the way macOS does.
 Pass `0.0` for the clearest setting, `0.5` for Goosic’s default or `1.0` for the
 strongest tint. Light and dark appearances use separate curves.
-Clear controls and sidebars keep their own appearance. For reduced transparency,
+Clear controls keep their tone and go from see-through to frosted. Sidebars keep their own appearance.
+`Glass::paint_look` takes a `Look`, which adds the system's increased contrast; a host with its own
+renderer gets the material alone from `Glass::params`. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
 ## Morphing Shapes (Core CPU)
@@ -174,6 +176,45 @@ glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
 
 Your app owns the device, window, backdrop and timing. See the
 [complete example](examples/d3d11_glass.rs) for a panel with a button on it.
+
+## Motion
+
+`Sprung` moves a value on a spring, on every platform and with no renderer. A new target
+keeps the speed the value already has.
+
+```rust
+use std::time::Instant;
+use spark_glass::{Spring, Sprung};
+
+let mut height = Sprung::new(0.0, Spring::new(0.35, 0.8), Instant::now());
+height.to(240.0, Instant::now());
+let (now, _speed) = height.at(Instant::now());
+let ask_for_another_frame = !height.rests(Instant::now());
+```
+
+## Live desktop (Windows)
+
+A window cannot see the desktop beneath it, so glass over other programs needs a picture of
+it. The **`desktop`** feature reads one part of a screen through Desktop Duplication and
+tells the host when it looks different. It works with either renderer or none.
+
+```rust
+use spark_glass::{DesktopEvent, DesktopFeed, DesktopRegion, exclude_window};
+
+if exclude_window(hwnd, true) {
+    let region = DesktopRegion { x, y, width, height }; // Physical pixels
+    let feed = DesktopFeed::open(region, move |event| match event {
+        DesktopEvent::Picture(picture) => { /* BGRA rows: the glass's new backdrop */ }
+        DesktopEvent::Ended => { /* Keep the last picture, or draw no glass */ }
+    })?;
+    // Reading stops when `feed` is dropped.
+}
+```
+
+The thread sleeps while the screen is still. The region must lie on one unrotated screen,
+and a program can read each screen only once at a time. The excluded window stays in
+ordinary screenshots, but recorders that use Desktop Duplication do not see it. Pictures
+go to your callback and nowhere else; tell people that your app reads the screen.
 
 ## Migrating from the OpenGL API
 

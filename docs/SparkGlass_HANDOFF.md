@@ -44,6 +44,10 @@ no-default / default / `ffi`).
 What is now modelled, each one measured against native captures before
 being kept:
 
+> Since 2026-12-28 the lens, the frost bend and the adaptive term below are replaced by one lens and
+> a lopsided share of detail; see "Every setting of the Mac's glass" in
+> [`SparkGlass_IMPLEMENTATION_STATUS.md`](SparkGlass_IMPLEMENTATION_STATUS.md).
+
 - **Tint in Display P3.** Native tints in P3-encoded space; the old sRGB
   tint mis-coloured saturated backdrops. `layer_tint_p3()` holds fitted
   per-surface curves (pill/panel, Light/Dark, Clear). The Regular curves
