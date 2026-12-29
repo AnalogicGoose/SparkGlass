@@ -910,6 +910,7 @@ impl GlassRenderer {
             .set("u_ambient_reflection", &[params.ambient_reflection])
             .set("u_interaction", &[params.interaction])
             .set("u_detail", &[params.detail])
+            .set("u_inactive", &[if params.inactive { 1.0 } else { 0.0 }])
             .set("u_control_tone", &control_tone)
             .set("u_panel_tone", &panel_tone)
             .set("u_tone_ends", &tone_ends)

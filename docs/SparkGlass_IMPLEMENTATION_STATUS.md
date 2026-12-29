@@ -52,11 +52,34 @@ averages hide a wrong lens, which shows only near the edges: compare the bend it
 **Words behind a menu** (a card 220 points across, over dark and light text up to 24 points) are smudges
 of the same strength as Apple's at every position of the slider, and cannot be read.
 
-**Known differences:** an unfocused window's glass, which loses its rim light on the Mac, is not
-modelled.
+**Known differences:** see the next section for a window that is not the active one.
 
 `D3d11Glass` reads the same shader and presets. It keeps to the middle of the slider through
 `GlassMaterial::tone`, and to a large panel's softness.
+
+## Glass in an inactive window (2026-12-28)
+
+`Look::inactive` draws glass as macOS does in a window that is not the active one. The host sets it; the
+Mac switches within one frame, so there is nothing to animate.
+
+- **Reference:** the same shapes in an unfocused window on macOS 27.3.1 at 2x, over 40 backdrops, at
+  five positions of the slider in Light and Dark, and at the middle with increased contrast (and at the
+  tinted end in Light).
+- **No light:** the rim line, the glow, the shading of the body and the shadow all go.
+- **Tones of its own.** In Light every size of regular glass has the same one. Clear glass, which looks
+  alike in both appearances in an active window, is lighter in Light.
+- **Softer detail:** by 4.3 points more than in an active window. Clear glass shows no detail at all.
+- **The outline** is a dark stroke in the pixel outside the edge, all the way round. It is full on the
+  sides; at the top and bottom it is two thirds as strong on regular glass and gone on clear glass. It
+  darkens the frost, or the glass where that is darker.
+
+Mean difference from Apple over the eleven backdrops, in levels of 255: 0.3 to 1.3 on seven of the eight
+surfaces at every position of the slider, and 1.5 to 2.2 on a round clear button. Glass in an active
+window is unchanged on every pixel.
+
+**Known differences:** a small round clear button takes in more of a bright backdrop next to it than
+Apple's. The outline is up to about 7 levels off over broad stripes of black and white. Sidebars have no
+inactive look yet, since Apple's was not measured. `D3d11Glass` always draws an active window's glass.
 
 ## Live desktop and motion (`src/desktop.rs`, `src/motion.rs`)
 

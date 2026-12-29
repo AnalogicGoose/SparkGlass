@@ -9,10 +9,10 @@ drawn. Your app keeps control of the window, input and render loop.
 <p align="center">
   <img src="docs/assets/offscreen.png" width="512" alt="A frosted sidebar, translucent card and overlapping player pill over a striped colour gradient">
   <br>
-  <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
+  <sub>macOS Metal render from the <a href="examples/offscreen.rs">offscreen example</a> (v0.7.0)</sub>
 </p>
 
-`v0.6.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
+`v0.7.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
 
 ## Install & Release Channels
 
@@ -23,7 +23,7 @@ Pick either a moving channel tag or an exact release tag in `Cargo.toml`:
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest" }
 
 # Pinned stable release
-spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.6.0" }
+spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "v0.7.0" }
 
 # Latest experimental snapshot (auto-updated on every push to `experimental`)
 spark_glass = { git = "https://github.com/AnalogicGoose/SparkGlass", tag = "latest-experimental" }
@@ -84,8 +84,9 @@ cards, search fields and clear controls. The tint slider adjusts tone, detail an
 Pass `0.0` for the clearest setting, `0.5` for Goosic’s default or `1.0` for the
 strongest tint. Light and dark appearances use separate curves.
 Clear controls keep their tone and go from see-through to frosted. Sidebars keep their own appearance.
-`Glass::paint_look` takes a `Look`, which adds the system's increased contrast; a host with its own
-renderer gets the material alone from `Glass::params`. For reduced transparency,
+`Glass::paint_look` takes a `Look`, which adds the system's increased contrast and `inactive`, for a
+window that is not the active one: macOS takes the light off its glass at once, without a fade. A host
+with its own renderer gets the material alone from `Glass::params`. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
 ## Morphing Shapes (Core CPU)
@@ -225,6 +226,18 @@ Disable default features if you only need the CPU scene model, presets, menu
 styles, and `MorphShape` SDFs.
 
 The legacy OpenGL / C ABI series was retired in `v0.4.0`.
+
+## Comparison with Apple Liquid Glass
+
+Side-by-side renders of SparkGlass `v0.7.0` (`wgpu` / Metal) against native AppKit `NSGlassEffectView` on macOS 27.3.1 at 2× Retina over identical sRGB backdrops, including Regular Light/Dark across the Liquid Glass slider (`0.0`, `0.5`, `1.0`), Clear glass, inactive windows, and card edge refraction:
+
+<p align="center">
+  <img src="docs/assets/apple-glass-comparison.png" width="100%" alt="SparkGlass v0.7.0 vs Apple Liquid Glass control pills on macOS 27.3.1">
+</p>
+
+<p align="center">
+  <img src="docs/assets/apple-glass-comparison-panels.png" width="100%" alt="SparkGlass v0.7.0 vs Apple Liquid Glass cards and edge refraction on macOS 27.3.1">
+</p>
 
 ## Verification
 
