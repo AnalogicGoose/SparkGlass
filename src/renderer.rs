@@ -862,6 +862,7 @@ impl GlassRenderer {
         let params = glass.params;
         let (width, height) = (targets.width as f32, targets.height as f32);
         let (rect, center, shape) = placement(glass);
+        let [control_tone, panel_tone, tone_ends] = params.tone.uniforms();
         let mut uniforms = Uniforms::new(&self.glass.layout);
         uniforms
             .set("u_rect", &rect)
@@ -889,6 +890,9 @@ impl GlassRenderer {
             .set("u_ambient_reflection", &[params.ambient_reflection])
             .set("u_interaction", &[params.interaction])
             .set("u_detail", &[params.detail])
+            .set("u_control_tone", &control_tone)
+            .set("u_panel_tone", &panel_tone)
+            .set("u_tone_ends", &tone_ends)
             .set("u_opacity", &[params.opacity])
             .set("u_merge", &[0.0]);
         let bytes = uniforms.bytes;

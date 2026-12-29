@@ -47,6 +47,10 @@ struct Constants {
     capsule: f32,
     stacked: f32,
     veil: f32,
+    control_tone: [f32; 4],
+    panel_tone: [f32; 4],
+    /// Its last component is the share of detail that shows through.
+    tone_ends: [f32; 4],
 }
 
 /// `blur.hlsl`'s constant buffer.
@@ -513,6 +517,9 @@ impl D3d11Glass {
             tone.tint = tone.tint.max(self.stacked_tint);
         }
         let glass = material(tone, self.scale);
+        let (curves, detail) = glass.material.tone();
+        let [control_tone, panel_tone, mut tone_ends] = curves.uniforms();
+        tone_ends[3] = detail;
         // A pop scales the glass whole, lens and all.
         let pop = shape.scale / self.scale;
         let border = self.border as f32;
@@ -552,6 +559,9 @@ impl D3d11Glass {
             } else {
                 0.0
             },
+            control_tone,
+            panel_tone,
+            tone_ends,
         };
         self.pass(
             (&self.constants, &constants),

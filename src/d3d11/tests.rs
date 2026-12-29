@@ -337,13 +337,14 @@ fn wgpu_glass(surfaces: &[PaintGlass], backdrop: &[[u8; 4]]) -> Pixels {
 const TONES: [(bool, f32); 4] = [(false, 1.0), (true, 1.0), (false, 0.0), (false, 0.5)];
 
 /// The surface the wgpu renderer draws for the same outline and glass. Its own
-/// `Glass::paint` also grades the glass by its slider, which `D3d11Glass` has no
+/// `Glass::paint` also follows the system's slider, which `D3d11Glass` has no
 /// part in.
 #[cfg(feature = "gpu")]
 fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGlass {
     let [x, y, hx, hy] = shape.bar;
     let size = vec2(hx, hy) * 2.0;
     let built = preset.build_surface(0, size / 2.0, size, tone.dark, tone.tint, 1.0);
+    let (curves, detail) = built.material.tone();
     let shape_px = [x - hx + B as f32, y - hy + B as f32, size.x, size.y];
     PaintGlass {
         shape: shape_px,
@@ -368,7 +369,8 @@ fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGla
             adaptive_response: built.material.adaptive_response,
             ambient_reflection: built.material.ambient_reflection,
             interaction: 0.0,
-            detail: 1.0,
+            detail,
+            tone: curves,
             sidebar_page: None,
             opacity: 1.0,
         },

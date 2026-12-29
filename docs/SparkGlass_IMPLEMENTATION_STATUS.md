@@ -7,6 +7,35 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## Every setting of the Mac's glass (2026-12-28)
+
+`Glass::paint_look` and `Glass::params` take a `Look`: light or dark, the Liquid Glass slider and
+increased contrast. `src/tone.rs` holds what each does to the colours, the detail and the frost.
+
+- **Reference:** AppKit's `NSGlassEffectView` (regular and clear) on macOS 27.3.1 at 2x, in a focused
+  window, captured over 23 flat colours to fit the tones, and over stripes, checks and a photo-like
+  gradient to fit the detail and the frost. The capture sets `NSGlassTintAmount` for its own process
+  only; that was checked against the system's real setting and matched on every pixel.
+- **Presets were calibrated at 2x but taken as points**, so the edge and the frost came out twice as
+  large as Apple's. `preset()` now holds half of each.
+- **No dispersion:** Apple's glass has no colour fringes at any position of the slider.
+- **The tone is an input** (`u_control_tone`, `u_panel_tone`, `u_tone_ends`). It was four constants of
+  the shader, for the middle of the slider, graded afterwards.
+- **Clear glass follows the slider too:** its detail goes, and its frost grows to that of regular
+  glass. Its tone does not change.
+- **Lines thinner than a pixel** (the ring and hairline at 1x) keep a pixel's width and get fainter,
+  which stops them breaking up on corners.
+
+Mean difference from Apple over the eleven backdrops and eight surfaces, in levels of 255, before and
+after: 10.9 and 2.4 (dark, clear end), 9.8 and 1.7 (dark, middle), 6.6 and 1.3 (dark, tinted end),
+9.9 and 2.5 (light, clear end), 6.4 and 1.7 (light, middle), 5.7 and 1.3 (light, tinted end).
+
+**Known differences:** a panel about 100 points across bends what lies beneath it more than ours does;
+an unfocused window's glass, which loses its rim light on the Mac, is not modelled.
+
+`D3d11Glass` reads the same shader and presets. It keeps to the middle of the slider through
+`GlassMaterial::tone`.
+
 ## Glint Glass (`feature = "glint"`, `src/glint/`)
 
 The glass of Glint, Analogic Goose's Windows launcher, as a second renderer next to the wgpu one.
@@ -28,8 +57,8 @@ paused and is not involved.
 
 **Differences from the wgpu renderer, on purpose:** the shadow fades out at its reach instead of
 running on; a pill's eased ends fade away as it grows instead of switching off; glass on glass has a
-minimum tint and a veil; `u_interaction` is not wired up; `u_detail` and `u_opacity` stay at 1, so the
-tint is `GlassPreset`'s own and not `Glass::paint`'s slider.
+minimum tint and a veil; `u_interaction` is not wired up; `u_opacity` stays at 1; the
+tone and detail are `GlassMaterial::tone`'s, the middle of the slider, and not `Glass::paint`'s.
 
 **Verified on Windows 11:**
 - Built from the v0.3.0 shaders, the compiled shaders were byte-identical to those in Glint's release
