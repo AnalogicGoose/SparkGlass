@@ -31,6 +31,16 @@ increased contrast. `src/tone.rs` holds what each does to the colours, the detai
   that adapted to the hidden detail stood in for this and is gone.
 - **Clear glass follows the slider too:** its detail goes, and its frost grows to that of regular
   glass. Its tone does not change.
+- **The edge is two lines built alike**, a light one inside and a dark ring outside, a quarter turn
+  apart. Each is at full strength on a straight run that faces it and at a share of that on a curve.
+  The share depends on the shape, which one falloff for every shape had missed: from about 60 points
+  up, Regular glass has a fainter line and its curves keep under a third of the glow, and a card's
+  continuous corner stays lit almost all the way round. Before, curves on the player and on cards were
+  up to half as bright again as Apple's near the top, and card corners were too dark lower down. Over
+  the 6 px nearest the edge the mean difference fell from 2.6 to 1.7 on the player, 3.1 to 2.5 on a
+  card and 3.5 to 2.6 on the two-row player (dark, middle; light falls alike). Small controls and
+  Clear glass were close already and are within 0.1 of where they were. Drawn at 1x, it is also nearer
+  to Apple's 2x capture averaged down; Apple's own glass was not captured at 1x.
 - **Lines thinner than a pixel** (the ring and hairline at 1x) keep a pixel's width and get fainter,
   which stops them breaking up on corners.
 
