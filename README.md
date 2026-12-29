@@ -9,7 +9,7 @@ drawn. Your app keeps control of the window, input and render loop.
 <p align="center">
   <img src="docs/assets/offscreen.png" width="512" alt="A frosted sidebar, translucent card and overlapping player pill over a striped colour gradient">
   <br>
-  <sub>Linux CI render from the <a href="examples/offscreen.rs">offscreen example</a></sub>
+  <sub>macOS Metal render from the <a href="examples/offscreen.rs">offscreen example</a> (v0.7.0)</sub>
 </p>
 
 `v0.7.0` ships a pure-CPU core (including `MorphShape` SDFs and springs), the default **wgpu** renderer, and the optional Windows **Direct3D 11 (`d3d11`)** renderer and live desktop reader (`desktop`). The legacy OpenGL / C ABI series was retired in `v0.4.0`.
@@ -226,6 +226,18 @@ Disable default features if you only need the CPU scene model, presets, menu
 styles, and `MorphShape` SDFs.
 
 The legacy OpenGL / C ABI series was retired in `v0.4.0`.
+
+## Comparison with Apple Liquid Glass
+
+Side-by-side renders of SparkGlass `v0.7.0` (`wgpu` / Metal) against native AppKit `NSGlassEffectView` on macOS 27.3.1 at 2× Retina over identical sRGB backdrops, including Regular Light/Dark across the Liquid Glass slider (`0.0`, `0.5`, `1.0`), Clear glass, inactive windows, and card edge refraction:
+
+<p align="center">
+  <img src="docs/assets/apple-glass-comparison.png" width="100%" alt="SparkGlass v0.7.0 vs Apple Liquid Glass control pills on macOS 27.3.1">
+</p>
+
+<p align="center">
+  <img src="docs/assets/apple-glass-comparison-panels.png" width="100%" alt="SparkGlass v0.7.0 vs Apple Liquid Glass cards and edge refraction on macOS 27.3.1">
+</p>
 
 ## Verification
 
