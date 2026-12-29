@@ -119,6 +119,16 @@ jobs:
                   cargo test --lib --no-default-features --features d3d11
                   cargo test --all-targets --features d3d11
                   cargo clippy --all-targets --features d3d11 -- -D warnings
+            - name: Live desktop (desktop)
+              if: runner.os == 'Windows'
+              run: |
+                  cargo test --lib --no-default-features --features desktop
+                  cargo clippy --lib --tests --no-default-features --features desktop -- -D warnings
+            # A hosted runner may have no screen to read, so this reports and does not decide.
+            - name: Read this machine's desktop
+              if: runner.os == 'Windows'
+              continue-on-error: true
+              run: cargo test --lib --no-default-features --features desktop -- --ignored --nocapture
             - name: Check backend dependencies
               run: |
                   cargo tree -e normal,features > dependencies.txt

@@ -177,6 +177,45 @@ glass.draw(&shape, &target, offset)?; // Premultiplied BGRA, with the shadow
 Your app owns the device, window, backdrop and timing. See the
 [complete example](examples/d3d11_glass.rs) for a panel with a button on it.
 
+## Motion
+
+`Sprung` moves a value on a spring, on every platform and with no renderer. A new target
+keeps the speed the value already has.
+
+```rust
+use std::time::Instant;
+use spark_glass::{Spring, Sprung};
+
+let mut height = Sprung::new(0.0, Spring::new(0.35, 0.8), Instant::now());
+height.to(240.0, Instant::now());
+let (now, _speed) = height.at(Instant::now());
+let ask_for_another_frame = !height.rests(Instant::now());
+```
+
+## Live desktop (Windows)
+
+A window cannot see the desktop beneath it, so glass over other programs needs a picture of
+it. The **`desktop`** feature reads one part of a screen through Desktop Duplication and
+tells the host when it looks different. It works with either renderer or none.
+
+```rust
+use spark_glass::{DesktopEvent, DesktopFeed, DesktopRegion, exclude_window};
+
+if exclude_window(hwnd, true) {
+    let region = DesktopRegion { x, y, width, height }; // Physical pixels
+    let feed = DesktopFeed::open(region, move |event| match event {
+        DesktopEvent::Picture(picture) => { /* BGRA rows: the glass's new backdrop */ }
+        DesktopEvent::Ended => { /* Keep the last picture, or draw no glass */ }
+    })?;
+    // Reading stops when `feed` is dropped.
+}
+```
+
+The thread sleeps while the screen is still. The region must lie on one unrotated screen,
+and a program can read each screen only once at a time. The excluded window stays in
+ordinary screenshots, but recorders that use Desktop Duplication do not see it. Pictures
+go to your callback and nowhere else; tell people that your app reads the screen.
+
 ## Migrating from the OpenGL API
 
 `v0.4.0+` replaces the OpenGL renderer, C ABI (`cdylib` / `sg_*`), and toolkit
