@@ -21,20 +21,32 @@ increased contrast. `src/tone.rs` holds what each does to the colours, the detai
 - **No dispersion:** Apple's glass has no colour fringes at any position of the slider.
 - **The tone is an input** (`u_control_tone`, `u_panel_tone`, `u_tone_ends`). It was four constants of
   the shader, for the middle of the slider, graded afterwards.
+- **One lens for every glass** (`LENS` in `glass.frag`), measured over backdrops that brighten by one
+  level a pixel, for sides of 32 to 300 points. Apple bends the detail far more than ours did: 2 px
+  from the edge at 2x, 42 against 17 px on the player and 75 against at most 16 on a card. Lines also
+  curve toward the middle of a surface wider than about 60 points. The frost hardly bends.
+- **Panels keep their detail, softened:** by 2.1 points on one 100 points across and by 6.2 from 220
+  on. The renderers blur a third copy of the backdrop for it (`u_scene_soft`), only while a panel shows
+  detail. Regular glass shows the detail lighter than its frost in Light, and darker in Dark; a term
+  that adapted to the hidden detail stood in for this and is gone.
 - **Clear glass follows the slider too:** its detail goes, and its frost grows to that of regular
   glass. Its tone does not change.
 - **Lines thinner than a pixel** (the ring and hairline at 1x) keep a pixel's width and get fainter,
   which stops them breaking up on corners.
 
 Mean difference from Apple over the eleven backdrops and eight surfaces, in levels of 255, before and
-after: 10.9 and 2.4 (dark, clear end), 9.8 and 1.7 (dark, middle), 6.6 and 1.3 (dark, tinted end),
-9.9 and 2.5 (light, clear end), 6.4 and 1.7 (light, middle), 5.7 and 1.3 (light, tinted end).
+after: 10.9 and 1.8 (dark, clear end), 9.8 and 1.6 (dark, middle), 6.6 and 1.1 (dark, tinted end),
+9.9 and 2.0 (light, clear end), 6.4 and 1.6 (light, middle), 5.7 and 1.2 (light, tinted end). These
+averages hide a wrong lens, which shows only near the edges: compare the bend itself as well.
 
-**Known differences:** a panel about 100 points across bends what lies beneath it more than ours does;
-an unfocused window's glass, which loses its rim light on the Mac, is not modelled.
+**Words behind a menu** (a card 220 points across, over dark and light text up to 24 points) are smudges
+of the same strength as Apple's at every position of the slider, and cannot be read.
+
+**Known differences:** an unfocused window's glass, which loses its rim light on the Mac, is not
+modelled.
 
 `D3d11Glass` reads the same shader and presets. It keeps to the middle of the slider through
-`GlassMaterial::tone`.
+`GlassMaterial::tone`, and to a large panel's softness.
 
 ## Live desktop and motion (`src/desktop.rs`, `src/motion.rs`)
 

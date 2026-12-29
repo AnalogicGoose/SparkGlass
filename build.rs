@@ -87,6 +87,10 @@ mod d3d11 {
                 "textureLod(sampler2D(u_scene_blur, goosic_sampler),",
                 "read(t1,",
             ),
+            (
+                "textureLod(sampler2D(u_scene_soft, goosic_sampler),",
+                "read(t2,",
+            ),
             ("textureLod(sampler2D(Texture, goosic_sampler),", "read(t0,"),
             // A column-major matrix times a column is a row times our matrix.
             (

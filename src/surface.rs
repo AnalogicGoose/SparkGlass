@@ -30,6 +30,9 @@ pub struct GlassParams {
     pub interaction: f32,
     /// The share of the backdrop that shows through the frost with its detail.
     pub detail: f32,
+    /// The sigma of the Gaussian that softens this detail, in pixels. At 0 the shader softens it by
+    /// itself, as little as Apple does on a control.
+    pub softness: f32,
     pub tone: Tone,
     pub sidebar_page: Option<[f32; 3]>,
     /// How opaque the whole surface is; `paint_glass` sets it from the element's opacity.
@@ -197,6 +200,7 @@ impl Glass {
             ambient_reflection: built.material.ambient_reflection,
             interaction: interaction_energy(built.interaction),
             detail: sharpness.detail,
+            softness: sharpness.softness * scale,
             tone,
             sidebar_page: None,
             opacity: 1.,

@@ -37,6 +37,7 @@ cbuffer C : register(b0) {
 };
 Texture2D t0 : register(t0); // the desktop
 Texture2D t1 : register(t1); // the same, blurred
+Texture2D t2 : register(t2); // the same, as softly as a panel shows its detail
 SamplerState smp : register(s0);
 static float dimming = 0;   // `veil`, inside the glass
 

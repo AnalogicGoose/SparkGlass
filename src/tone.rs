@@ -177,15 +177,19 @@ pub struct Sharpness {
     pub detail: f32,
     /// How wide the frost is, against that of [`preset`](crate::preset).
     pub frost: f32,
+    /// How softly that detail shows, as the sigma of a Gaussian in points. At 0 `glass.frag`
+    /// softens it by itself, as little as Apple does on a control.
+    pub softness: f32,
 }
 
-const DARK_DETAIL: [[f32; 1]; 5] = [[0.84], [0.57], [0.33], [0.13], [0.]];
-const LIGHT_DETAIL: [[f32; 1]; 5] = [[0.65], [0.44], [0.27], [0.12], [0.]];
 /// The frost of a control (60 points across) hardly changes along the slider, and a panel's widens.
 /// The clear half frosts a small panel (104 points) less than a large one (160).
 const CONTROL_FROST: f32 = 1.1;
 const SMALL_PANEL_FROST: [[f32; 1]; 5] = [[0.4], [0.62], [0.85], [1.1], [1.3]];
 const PANEL_FROST: [[f32; 1]; 5] = [[0.75], [0.85], [0.95], [1.12], [1.3]];
+/// How softly a small panel (100 points) and a large one (220) show their detail, in points.
+const SMALL_PANEL_SOFTNESS: f32 = 2.1;
+pub(crate) const PANEL_SOFTNESS: f32 = 6.2;
 const CLEAR_DETAIL: [[f32; 1]; 5] = [[1.], [0.72], [0.44], [0.28], [0.]];
 /// From the frost of clear glass to that of regular glass, which it has at the tinted end.
 const CLEAR_FROST: [[f32; 1]; 5] = [[0.85], [0.85], [0.85], [5.], [7.4]];
@@ -193,23 +197,38 @@ const CLEAR_FROST: [[f32; 1]; 5] = [[0.85], [0.85], [0.85], [5.], [7.4]];
 impl Sharpness {
     /// For a surface `side` points across at its narrowest.
     pub fn regular(look: &Look, side: f32) -> Self {
-        let stops = if look.dark { DARK_DETAIL } else { LIGHT_DETAIL };
-        let [detail] = along(stops, look.slider);
         let small = along(SMALL_PANEL_FROST, look.slider);
-        // From 60 to 104 points `glass.frag` lets go of the detail (`DETAIL_SIDE`).
         let [frost] = if side < 104. {
             between([CONTROL_FROST], small, ((side - 60.) / 44.).max(0.))
         } else {
             let large = along(PANEL_FROST, look.slider);
             between(small, large, ((side - 104.) / 56.).min(1.))
         };
-        Self { detail, frost }
+        // Up to 68 points detail is sharp (`SOFT_SIDE` in `glass.frag`).
+        let [softness] = if side > 68. {
+            let part = ((side - 100.) / 120.).clamp(0., 1.);
+            between([SMALL_PANEL_SOFTNESS], [PANEL_SOFTNESS], part)
+        } else {
+            [0.]
+        };
+        // It fades evenly along the slider, and a panel shows a little less of it than a control.
+        let [most] = between([1.], [0.93], ((side - 44.) / 22.).clamp(0., 1.));
+        let detail = most * (1. - look.slider.clamp(0., 1.));
+        Self {
+            detail,
+            frost,
+            softness,
+        }
     }
 
     pub fn clear(look: &Look) -> Self {
         let [detail] = along(CLEAR_DETAIL, look.slider);
         let [frost] = along(CLEAR_FROST, look.slider);
-        Self { detail, frost }
+        Self {
+            detail,
+            frost,
+            softness: 0.,
+        }
     }
 }
 
@@ -303,6 +322,17 @@ mod tests {
             assert!(detail.windows(2).all(|pair| pair[1] < pair[0]));
             assert_eq!(detail[10], 0.);
         }
+    }
+
+    #[test]
+    fn a_larger_panel_shows_its_detail_softer_and_a_control_shows_it_sharp() {
+        let at = |side| Sharpness::regular(&look(false, 0., false), side).softness;
+        assert_eq!((at(44.), at(68.)), (0., 0.));
+        assert_eq!((at(100.), at(220.), at(500.)), (2.1, 6.2, 6.2));
+        assert!(at(160.) > at(100.) && at(160.) < at(220.));
+        // The renderers take it in pixels.
+        let (params, _) = Glass::Card.params([300., 220.], 2., &look(false, 0., false));
+        assert_eq!(params.softness, 12.4);
     }
 
     #[test]

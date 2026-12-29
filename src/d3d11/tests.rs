@@ -9,6 +9,8 @@ use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SA
 
 use super::*;
 #[cfg(feature = "gpu")]
+use crate::tone::PANEL_SOFTNESS;
+#[cfg(feature = "gpu")]
 use crate::{GlassParams, GlassPreset, PaintGlass};
 
 /// The canvas, and the backdrop image around it.
@@ -370,6 +372,7 @@ fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGla
             ambient_reflection: built.material.ambient_reflection,
             interaction: 0.0,
             detail,
+            softness: PANEL_SOFTNESS,
             tone: curves,
             sidebar_page: None,
             opacity: 1.0,
