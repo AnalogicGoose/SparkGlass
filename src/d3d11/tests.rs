@@ -373,6 +373,7 @@ fn surface(preset: GlassPreset, shape: &MorphShape, tone: GlassTone) -> PaintGla
             interaction: 0.0,
             detail,
             inactive: false,
+            classic: false,
             softness: PANEL_SOFTNESS,
             tone: curves,
             sidebar_page: None,
