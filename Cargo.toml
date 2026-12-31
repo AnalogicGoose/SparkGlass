@@ -64,5 +64,9 @@ name = "offscreen"
 required-features = ["gpu"]
 
 [[example]]
+name = "generations"
+required-features = ["gpu"]
+
+[[example]]
 name = "d3d11_glass"
 required-features = ["d3d11"]

@@ -7,6 +7,31 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## iOS 26 glass — checkpoint (branch `feature/ios-26-glass`)
+
+`Generation` in `src/tone.rs` adds iOS 26's Clear and Tinted; the status doc says what backs each
+number. Before touching it:
+
+- In the Figma frame "LiquidGlass 26vs27" the layers named "Regular - Small/Medium/Large" and "Clear"
+  are iOS **27**; "Small/Medium/Large" and "Clear/Light" are iOS **26**. The angle of the light tells
+  them apart. The dark sheets on the page "GLASSS" are 27 too.
+- Browser screenshots of Figma are tagged Display P3, so their raw values compare directly with the
+  tone curves. Pixels read through a canvas are sRGB and must be converted first.
+- `u_classic` has to stay 0 for iOS 27. A host that sets the uniforms itself and does not know it gets
+  the 27 look with the 26 tones, so it must pass `GlassParams::classic` on.
+- `Glass::Sidebar` and its kin have two paths. `GlassParams::sidebar_page` is set for iOS 27 only; in
+  26 it is `None` and they go through `Glass::params`. A docked one is drawn smaller than its bounds,
+  so a host reads `PaintGlass::shape` for where it is, or asks `Glass::placed` when it paints from
+  `params`. `Glass::solid_radius` does not know the
+  generation, so the solid stand-in for reduced transparency is still the flush one.
+- In Figma the sidebar over the photo is the layer "Example" and the window is "Window", both 26.
+  "Left Pane" and "Windows - Composed" are 27.
+- A sheet and a control of 26 have the same frost and softness, so `groups` puts them together though
+  only the control shows detail. `prepare` made the soft copy for the first of a group alone, which
+  left the control over black. `soft_regions` asks every glass of the group.
+- Goosic draws it on its branch `feature/ios-26-glass`, which needs this one released first.
+- `lens.hlsl` sets `u_classic` to 0. The HLSL was not compiled here; CI's Windows job does that.
+
 ## Glint Glass (Direct3D 11) — checkpoint
 
 `src/glint/` draws the same material with Direct3D 11 (feature `glint`, Windows only). What to

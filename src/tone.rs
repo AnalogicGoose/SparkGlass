@@ -7,6 +7,32 @@ use crate::GlassMaterial;
 /// colour and `chroma` how far each of its channels is from that (`layer_tint_p3` in `glass.frag`).
 pub type Curve = [f32; 5];
 
+/// Which system's glass to draw. iOS 27 and macOS 27 have a slider, [`Look::slider`]; iOS 26 had two
+/// settings instead, and does not read it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Generation {
+    /// Light from above and below, a dark ring outside the edge, and the slider.
+    #[default]
+    Os27,
+    /// iOS 26 as it shipped: light from a corner, vivid colours and a sharp view of what is beneath.
+    Os26Clear,
+    /// The setting iOS 26.1 added: the same glass under a veil, for contrast.
+    Os26Tinted,
+}
+
+impl Generation {
+    pub const ALL: [Self; 3] = [Self::Os27, Self::Os26Clear, Self::Os26Tinted];
+
+    /// The strength of its edge light. Dark glass shows less, and dark tinted glass hardly any.
+    pub(crate) fn light(self, dark: bool) -> f32 {
+        match (self, dark) {
+            (Self::Os26Tinted, true) => 0.35,
+            (Self::Os26Clear, true) => 0.75,
+            _ => 1.,
+        }
+    }
+}
+
 /// The settings of the system that change how glass looks.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Look {
@@ -18,6 +44,7 @@ pub struct Look {
     /// Whether the window is not the active one. macOS takes the light, the shadow and the detail
     /// off its glass then, all at once.
     pub inactive: bool,
+    pub generation: Generation,
 }
 
 /// The tone of a glass surface. A control (up to 64 points across at its narrowest) has one curve
@@ -28,6 +55,9 @@ pub struct Tone {
     pub panel: Curve,
     /// The narrow side, in points, from which a surface is all panel.
     pub panel_side: f32,
+    /// How strongly a control keeps down to the level of a dark page beneath it (`TOE` in
+    /// `glass.frag`). Only the dark glass of iOS 26 does.
+    pub toe: f32,
 }
 
 /// Apple's own tones, fitted on 2026-12-28 to `NSGlassEffectView` on macOS 27.3.1 in a focused
@@ -144,6 +174,39 @@ const CLEAR_INACTIVE: [Curve; 2] = [
     [0.2787, 0.6807, -0.0038, 0.9020, -0.0024],
 ];
 
+/// iOS 26's own tones, for a control and for a large panel. There was no iOS 26 to measure, so they
+/// come from pictures of it: Apple's design kit in Figma (light, over a photo) and screenshots of
+/// iOS 26.1 and macOS 26 (light and dark). `docs/SparkGlass_IMPLEMENTATION_STATUS.md` says how far
+/// each is backed.
+const LIGHT_26: (Curve, Curve) = (
+    [0.4700, 0.6200, -0.0700, 0.2500, 1.1000],
+    [0.7620, 0.2600, -0.0100, 0.1500, 0.3000],
+);
+const DARK_26: (Curve, Curve) = (
+    [0.1000, 1.0000, -0.3800, 1.3000, -0.4200],
+    [0.0740, 0.4750, -0.3300, 0.6800, -0.2500],
+);
+/// The toe of a dark clear control. Without it the player over a dark page of Music was some 20 levels
+/// too light, while over black and over bright pictures it was right.
+const DARK_TOE_26: f32 = 1.2;
+/// The sidebar of iOS 26 in light. Fitted to that of Apple Music on macOS 26 over a green cover and to
+/// white windows. The kit's own sidebar, over a photo, lets far more colour through; the app is what
+/// people see.
+const LIGHT_SIDEBAR_26: Curve = [0.8984, 0.0342, 0.0499, 0.1357, 0.0578];
+/// Clear glass of iOS 26, which the kit draws with less haze than Apple's own 27 has.
+const CLEAR_26: Curve = [0.1000, 0.9000, 0., 1.0500, 0.];
+/// The narrow side, in points, from which glass of iOS 26 is all panel. The kit's medium size is
+/// then what a surface of 100 points gets.
+const PANEL_SIDE_26: f32 = 160.;
+/// What the tinted setting lays over the clear one, in light and in dark: a grey, and how much of it.
+const VEIL_LIGHT: (f32, f32) = (1., 0.65);
+const VEIL_DARK: (f32, f32) = (0.05, 0.7);
+
+/// A tone under a veil of a grey.
+fn veiled(curve: Curve, (grey, part): (f32, f32)) -> Curve {
+    between(curve, [grey, 0., 0., 0., 0.], part)
+}
+
 fn between<const N: usize>(from: [f32; N], to: [f32; N], part: f32) -> [f32; N] {
     std::array::from_fn(|at| from[at] + (to[at] - from[at]) * part)
 }
@@ -156,7 +219,56 @@ fn along<const N: usize>(stops: [[f32; N]; 5], slider: f32) -> [f32; N] {
 }
 
 impl Tone {
+    /// The regular glass of iOS 26.
+    fn regular_26(look: &Look) -> Self {
+        let ((control, panel), veil) = if look.dark {
+            (DARK_26, VEIL_DARK)
+        } else {
+            (LIGHT_26, VEIL_LIGHT)
+        };
+        let tinted = look.generation == Generation::Os26Tinted;
+        let over = |curve| if tinted { veiled(curve, veil) } else { curve };
+        Self {
+            control: over(control),
+            panel: over(panel),
+            panel_side: PANEL_SIDE_26,
+            toe: if look.dark && !tinted {
+                DARK_TOE_26
+            } else {
+                0.
+            },
+        }
+    }
+
+    /// The sidebar of iOS 26, which is regular glass there. That of 27 is another material.
+    pub(crate) fn sidebar_26(look: &Look) -> Self {
+        if look.contrast {
+            return Self::regular(look);
+        }
+        let (curve, veil) = if look.dark {
+            // In the dark it is as any large panel: level with the page of a macOS 26 window, and
+            // darker than it when tinted.
+            (DARK_26.1, VEIL_DARK)
+        } else {
+            (LIGHT_SIDEBAR_26, VEIL_LIGHT)
+        };
+        let curve = match look.generation {
+            Generation::Os26Tinted => veiled(curve, veil),
+            _ => curve,
+        };
+        Self {
+            control: curve,
+            panel: curve,
+            panel_side: PANEL_SIDE_26,
+            toe: 0.,
+        }
+    }
+
     pub fn regular(look: &Look) -> Self {
+        // Increased contrast was not seen on iOS 26, which takes that of 27 instead.
+        if look.generation != Generation::Os27 && !look.contrast {
+            return Self::regular_26(look);
+        }
         let same = |[middle, tinted]: [Curve; 2]| [(middle, middle), (tinted, tinted)];
         let (control, panel) = match (look.contrast, look.dark) {
             (true, true) if look.inactive => DARK_CONTRAST_INACTIVE,
@@ -196,11 +308,14 @@ impl Tone {
             control,
             panel,
             panel_side,
+            toe: 0.,
         }
     }
 
     pub fn clear(look: &Look) -> Self {
+        let classic = look.generation != Generation::Os27;
         let curve = match (look.inactive, look.contrast) {
+            (_, false) if classic => CLEAR_26,
             (true, _) => CLEAR_INACTIVE[if look.dark { 0 } else { 1 }],
             (false, true) => CLEAR_CONTRAST,
             (false, false) => CLEAR,
@@ -209,16 +324,22 @@ impl Tone {
             control: curve,
             panel: curve,
             panel_side: 160.,
+            toe: 0.,
         }
     }
 
     /// `other` in the place of this one by `part`.
     pub fn toward(self, other: Self, part: f32) -> Self {
-        let [panel_side] = between([self.panel_side], [other.panel_side], part);
+        let [panel_side, toe] = between(
+            [self.panel_side, self.toe],
+            [other.panel_side, other.toe],
+            part,
+        );
         Self {
             control: between(self.control, other.control, part),
             panel: between(self.panel, other.panel, part),
             panel_side,
+            toe,
         }
     }
 
@@ -228,7 +349,7 @@ impl Tone {
         [
             [a, b, c, d],
             [e, f, g, h],
-            [control, panel, self.panel_side, 0.],
+            [control, panel, self.panel_side, self.toe],
         ]
     }
 }
@@ -250,6 +371,8 @@ pub struct Sharpness {
 const CONTROL_FROST: f32 = 1.1;
 const SMALL_PANEL_FROST: [[f32; 1]; 5] = [[0.4], [0.62], [0.85], [1.1], [1.3]];
 const PANEL_FROST: [[f32; 1]; 5] = [[0.75], [0.85], [0.95], [1.12], [1.3]];
+/// The frost of regular glass in [`preset`](crate::preset), in points.
+const REGULAR_FROST: f32 = 14.;
 /// How softly a small panel (100 points) and a large one (220) show their detail, in points.
 const SMALL_PANEL_SOFTNESS: f32 = 2.1;
 pub(crate) const PANEL_SOFTNESS: f32 = 6.2;
@@ -264,9 +387,39 @@ const INACTIVE_FROST: f32 = 1.1;
 /// Its clear glass shows no detail, only a frost that is narrower in the clear half.
 const CLEAR_FROST_INACTIVE: [[f32; 1]; 5] = [[4.4], [4.4], [4.4], [5.8], [7.4]];
 
+/// iOS 26 shows what lies beneath a control (up to 64 points) through one soft blur, wider in the
+/// tinted setting, and beneath a panel (from 100) only a frost. In points, as sigmas of a Gaussian.
+/// The edges of the covers behind the player of Apple Music give about 2.2 for the clear one; the
+/// tinted one is an estimate.
+const SOFTNESS_26: f32 = 2.;
+const SOFTNESS_26_TINTED: f32 = 4.;
+const FROST_26: f32 = 8.;
+const DETAIL_SIDE_26: [f32; 2] = [64., 100.];
+
 impl Sharpness {
+    /// The regular glass of iOS 26.
+    fn regular_26(look: &Look, side: f32) -> Self {
+        let [from, to] = DETAIL_SIDE_26;
+        let softness = match look.generation {
+            Generation::Os26Tinted => SOFTNESS_26_TINTED,
+            _ => SOFTNESS_26,
+        };
+        Self {
+            detail: 1. - ((side - from) / (to - from)).clamp(0., 1.),
+            frost: FROST_26 / REGULAR_FROST,
+            softness: if look.inactive {
+                softness.hypot(INACTIVE_SOFTNESS)
+            } else {
+                softness
+            },
+        }
+    }
+
     /// For a surface `side` points across at its narrowest.
     pub fn regular(look: &Look, side: f32) -> Self {
+        if look.generation != Generation::Os27 {
+            return Self::regular_26(look, side);
+        }
         let small = along(SMALL_PANEL_FROST, look.slider);
         let [frost] = if side < 104. {
             between([CONTROL_FROST], small, ((side - 60.) / 44.).max(0.))
@@ -299,6 +452,15 @@ impl Sharpness {
     }
 
     pub fn clear(look: &Look) -> Self {
+        // The two settings of iOS 26 stand at the ends of the slider that took their place.
+        let look = &Look {
+            slider: match look.generation {
+                Generation::Os27 => look.slider,
+                Generation::Os26Clear => 0.,
+                Generation::Os26Tinted => 1.,
+            },
+            ..*look
+        };
         if look.inactive {
             let [frost] = along(CLEAR_FROST_INACTIVE, look.slider);
             return Self {
@@ -348,7 +510,7 @@ mod tests {
             dark,
             slider,
             contrast,
-            inactive: false,
+            ..Default::default()
         }
     }
 
@@ -387,6 +549,206 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// What `glass.frag` makes of a colour in P3-encoded levels of 255.
+    fn shown([a, b, c, d, e]: Curve, behind: [f32; 3]) -> [f32; 3] {
+        let behind = behind.map(|channel| channel / 255.);
+        let l = 0.2126 * behind[0] + 0.7152 * behind[1] + 0.0722 * behind[2];
+        behind.map(|channel| {
+            let toned = a + b * l + c * l * l + (channel - l) * (d + e * l);
+            toned.clamp(0., 1.) * 255.
+        })
+    }
+
+    /// How much `glass.frag` takes off a control for its toe.
+    fn toe(strength: f32, behind: [f32; 3]) -> f32 {
+        let l = (0.2126 * behind[0] + 0.7152 * behind[1] + 0.0722 * behind[2]) / 255.;
+        strength * l * (1. - l / 0.45).max(0.).powi(2) * 255.
+    }
+
+    #[test]
+    fn ios_26_gives_the_tones_its_pictures_show() {
+        use Generation::{Os26Clear, Os26Tinted};
+        // P3-encoded levels: beneath the glass, and on it. The first two are from Apple's design
+        // kit, the others from screenshots of iOS 26.1, in light and then in dark.
+        for (generation, dark, panel, behind, seen) in [
+            (
+                Os26Clear,
+                false,
+                false,
+                [61., 138., 181.],
+                [137., 202., 229.],
+            ),
+            (
+                Os26Clear,
+                false,
+                true,
+                [57., 129., 175.],
+                [204., 227., 239.],
+            ),
+            (
+                Os26Clear,
+                false,
+                false,
+                [178., 218., 214.],
+                [207., 250., 248.],
+            ),
+            (
+                Os26Clear,
+                false,
+                false,
+                [214., 215., 212.],
+                [238., 241., 238.],
+            ),
+            (
+                Os26Clear,
+                false,
+                false,
+                [130., 167., 221.],
+                [183., 225., 249.],
+            ),
+            (
+                Os26Tinted,
+                false,
+                false,
+                [178., 218., 214.],
+                [234., 248., 250.],
+            ),
+            (
+                Os26Tinted,
+                false,
+                false,
+                [99., 194., 191.],
+                [216., 250., 252.],
+            ),
+            (
+                Os26Tinted,
+                false,
+                false,
+                [214., 215., 212.],
+                [246., 248., 248.],
+            ),
+            (Os26Clear, true, false, [189.; 3], [164.; 3]),
+            (Os26Clear, true, false, [126.; 3], [126.; 3]),
+            (Os26Tinted, true, false, [184.; 3], [58.; 3]),
+            (Os26Tinted, true, false, [126.; 3], [47.; 3]),
+            // A tab bar over black, then a popover and a toolbar's button over windows of macOS 26.
+            (Os26Clear, true, false, [0.; 3], [24.; 3]),
+            (Os26Clear, true, true, [33.; 3], [32., 32., 35.]),
+            (Os26Tinted, true, false, [29., 31., 30.], [24., 26., 26.]),
+            // A round button and the player of Apple Music, over its page.
+            (Os26Clear, true, false, [40., 31., 34.], [44., 39., 41.]),
+            (Os26Clear, true, false, [46., 41., 43.], [43., 38., 40.]),
+            // The sidebar of iPadOS 26 over a bright photo, which it carries on beneath itself. A
+            // small blue corner is darker than this tone, from a wide glow that is not drawn.
+            (Os26Clear, true, true, [113., 45., 43.], [82., 28., 33.]),
+            (Os26Clear, true, true, [137., 3., 31.], [95., 13., 30.]),
+            (Os26Clear, true, true, [159., 7., 53.], [103., 14., 36.]),
+        ] {
+            let look = Look {
+                generation,
+                ..look(dark, 0.5, false)
+            };
+            let tone = Tone::regular(&look);
+            let toe = if panel { 0. } else { toe(tone.toe, behind) };
+            let ours = shown(if panel { tone.panel } else { tone.control }, behind);
+            let ours = ours.map(|level| level - toe);
+            let off = (0..3).map(|at| (ours[at] - seen[at]).abs()).sum::<f32>() / 3.;
+            assert!(off < 8., "{look:?} over {behind:?}: {ours:?} not {seen:?}");
+        }
+    }
+
+    #[test]
+    fn the_sidebar_of_ios_26_is_a_floating_sheet_of_glass() {
+        let look = |generation, dark| Look {
+            generation,
+            ..look(dark, 0.5, false)
+        };
+        let paint =
+            |glass: Glass, look: &Look| glass.paint_look([10., 20., 240., 600.], 2., look, [1.; 3]);
+        let clear = look(Generation::Os26Clear, false);
+        for glass in [Glass::Sidebar, Glass::SidePanel, Glass::SidebarOverlay] {
+            // That of iOS 27 keeps its own material and all of its bounds.
+            let new = paint(glass, &look(Generation::Os27, false));
+            assert!(new.params.sidebar_page.is_some() && !new.params.classic);
+            assert_eq!(new.shape, [20., 40., 480., 1200.]);
+
+            let old = paint(glass, &clear);
+            assert!(old.params.sidebar_page.is_none() && old.params.classic);
+            assert_eq!(old.corner_radius, 36.);
+            assert!(old.params.shadow > 0. && old.params.light_intensity > 0.);
+            let docked = [36., 56., 448., 1168.];
+            let floating = glass == Glass::SidebarOverlay;
+            assert_eq!(old.shape, if floating { new.shape } else { docked });
+        }
+        // While it opens it is narrower than its gaps, and still has a size.
+        for width in [0., 1., 12.] {
+            let shape = Glass::Sidebar.paint_look([0., 0., width, 600.], 2., &clear, [1.; 3]);
+            assert!(shape.shape[2] >= 0. && shape.shape[3] > 0.);
+        }
+        // Over a green cover in Apple Music, from its foot up, and over the white page of a window.
+        for (behind, seen) in [
+            ([30., 130., 1.], [223., 239., 219.]),
+            ([82., 174., 86.], [230., 243., 222.]),
+            ([85., 204., 148.], [227., 250., 237.]),
+            ([255.; 3], [249.5; 3]),
+        ] {
+            let ours = shown(paint(Glass::Sidebar, &clear).params.tone.panel, behind);
+            for at in 0..3 {
+                assert!((ours[at] - seen[at]).abs() < 7., "{ours:?} not {seen:?}");
+            }
+        }
+        // Over the dark page of a window: level with it when clear, darker than it when tinted.
+        for (generation, behind, seen) in [
+            (Generation::Os26Clear, [33.; 3], [34., 34., 37.]),
+            (Generation::Os26Tinted, [29., 31., 30.], [19., 22., 21.]),
+        ] {
+            let ours = shown(Tone::sidebar_26(&look(generation, true)).panel, behind);
+            for at in 0..3 {
+                assert!((ours[at] - seen[at]).abs() < 4., "{ours:?} not {seen:?}");
+            }
+        }
+        // The tinted one hides more, in light and in dark.
+        for dark in [false, true] {
+            let span = |generation| {
+                let tone = Tone::sidebar_26(&look(generation, dark)).panel;
+                shown(tone, [200.; 3])[0] - shown(tone, [60.; 3])[0]
+            };
+            assert!(span(Generation::Os26Tinted) < 0.5 * span(Generation::Os26Clear));
+        }
+    }
+
+    #[test]
+    fn ios_26_is_lit_from_a_corner_and_has_no_slider() {
+        for glass in [Glass::Card, Glass::PlayerPill, Glass::ClearCapsule] {
+            for dark in [false, true] {
+                let params = |generation, slider| {
+                    let look = Look {
+                        generation,
+                        ..look(dark, slider, false)
+                    };
+                    glass.params([200., 200.], 2., &look).0
+                };
+                let new = params(Generation::Os27, 0.5);
+                assert!(!new.classic && new.light_angle == 0.);
+                for generation in [Generation::Os26Clear, Generation::Os26Tinted] {
+                    let old = params(generation, 0.);
+                    assert!(old.classic && old.light_angle == -45.);
+                    assert_eq!(old, params(generation, 1.));
+                    // The same lens in the same shape.
+                    assert_eq!(
+                        (old.refraction, old.depth, old.smoothing),
+                        (new.refraction, new.depth, new.smoothing)
+                    );
+                }
+                assert_ne!(
+                    params(Generation::Os26Clear, 0.5),
+                    params(Generation::Os26Tinted, 0.5)
+                );
+            }
+        }
+        assert_eq!(Look::default().generation, Generation::Os27);
     }
 
     #[test]

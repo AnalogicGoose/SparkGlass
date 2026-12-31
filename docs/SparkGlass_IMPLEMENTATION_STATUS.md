@@ -7,6 +7,63 @@ The former renderer, C interface and platform samples have been removed. The CPU
 Shader validation and offscreen readback passed locally on Metal. Windows and Linux runtime
 checks are configured in CI and still need native results and visual review.
 
+## The glass of iOS 26 (2026-12-30)
+
+`Look::generation` chooses between `Os27` (the default, unchanged on every pixel of the offscreen
+example), `Os26Clear` and `Os26Tinted`. The owner asked for it as another option, after a comparison
+of the two systems in Figma. **The owner has yet to judge the look.**
+
+- **Reference:** pictures, not a device. Light comes from Apple's iOS 26 design kit in the owner's
+  Figma file (page "Exports", frame "LiquidGlass 26vs27"), whose pieces lie over `assets/image1.jpg`.
+  Tinted and dark come from two screenshots of iOS 26.1 published by Six Colors, for controls, and
+  from four the owner found: System Settings of macOS 26 in dark Tinted, dark Clear and light Clear,
+  and a dark tab bar over black.
+  macOS 27.3 draws its new glass even for a program built against the SDK of 26, so it cannot stand
+  in. The iOS 26.5 simulator (8.5 GB) would settle what is left open; it was not downloaded.
+- **The light** is at -45 degrees: one crisp line, full within some 45 degrees of the lit corners and
+  gone by 70, with no glow. There is no dark ring (`CLASSIC_*` and `u_classic` in `glass.frag`).
+- **Tones** are within 9 levels of 255 of every sample, and most are within 5. The kit's large tile
+  comes out 2.8 off on average.
+- **Tinted is Clear under a veil:** 65% white in light, 70% of a grey of 0.05 in dark.
+- **Sharpness:** a control shows the backdrop through one soft blur and bends it with the lens of 27.
+  From 100 points there is only a frost of 8 points, fitted to the kit's medium tile.
+- **The sidebar** is regular glass and not a material of its own. Its corners are 18 points, and in the
+  kit's window it stands 8 points off the edges. Its shadow follows the kit's within about 2 levels.
+  SparkGlass leaves the gap on all four sides, so that it also suits a panel on the right. In 27 the
+  sidebar is as it was, pixel for pixel.
+- **Dark windows of macOS 26:** the sidebar is level with the page when clear (33 against 34, over a
+  page of 33) and darker than it when tinted (18 against 21, over 30). The tab bar over black gives
+  26 against 24, with an edge of 60 against 58 that fades at the top right and bottom left, which
+  confirms the angle of the light. The seven places read are all within 4 levels.
+- **Apple Music on macOS 26:** two pictures the owner found, and the closest thing there is to Goosic. In
+  light its sidebar hides nearly all of a green cover, which reaches past the sheet on both sides: (30,
+  130, 1) comes out (223, 239, 219). The kit's sidebar would give (158, 212, 142) there. The two do not
+  agree, and the app won, for sidebars only (`LIGHT_SIDEBAR_26`): the kit's cards and controls are kept.
+  In dark its buttons and player lie level with the page, (44, 39, 41) over (40, 31, 34), where the
+  tone gave some 20 more. A curve of three terms cannot do that and be right over bright pictures
+  too, so a dark clear control has a toe (`TOE`, `DARK_TOE_26`) that has faded out by mid-grey. The
+  light picture is Apple's own from June 2025, before the release.
+- **The blur of a clear control:** in the light picture of Apple Music the gaps between the covers run on
+  behind the player, and their edges are 2.9 to 3.7 pixels soft (a Gaussian's sigma), some 2.2 points
+  if its window buttons are the usual 14 points wide. SparkGlass has 2, and the player of Goosic
+  measures 1.8 to 1.9 in its active window. An inactive window widens that to 4.6, as macOS 27 does;
+  no picture shows whether macOS 26 did. Compare captures of active windows only.
+- **A dark sidebar over a bright photo:** Apple's Landmarks on iPadOS 26, from a screenshot dated June
+  9, so of the first beta. The photo goes on beneath the sidebar as its mirror image, blurred by some
+  10 points before the glass sees it, which the bare strip at the window's edge shows. Over that the
+  tone fits within 4 levels on average and agrees with the windows of macOS 26, and the glass's own
+  blur comes out at 8 to 12 points, so the 8 of the kit stands. Apple's also carries a wide glow (some
+  80 points, about 40%) of what lies further off. SparkGlass does not draw it, as its regular glass
+  has one blur; it would halve what is left. A small bright patch shows it most: a blue corner comes
+  out some 11 levels brighter than Apple's.
+- **The band inside a panel's edge** is weaker on the right in all three of the kit's pieces measured.
+  The kit's sidebar even gets some 5 levels lighter there, which SparkGlass does not draw.
+
+**Estimates, not measurements:** a tinted panel or sidebar in light, and over a bright page in dark; the blur
+of a tinted control (4 points); clear glass in the tinted setting, which takes the tinted end of the 27 slider;
+the dim edge of dark tinted glass. Increased contrast borrows the tones of 27, and an inactive window
+its outline. `D3d11Glass` has no iOS 26 look.
+
 ## Every setting of the Mac's glass (2026-12-28)
 
 `Glass::paint_look` and `Glass::params` take a `Look`: light or dark, the Liquid Glass slider and
