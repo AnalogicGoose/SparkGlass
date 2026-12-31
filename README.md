@@ -89,6 +89,36 @@ window that is not the active one: macOS takes the light off its glass at once, 
 with its own renderer gets the material alone from `Glass::params`. For reduced transparency,
 draw a solid fill in the host using the preset’s `solid_radius()`.
 
+### iOS 26 glass
+
+`Look::generation` picks whose glass to draw. `Generation::Os27`, the default, is the one
+with the slider. `Os26Clear` and `Os26Tinted` are the two settings of iOS 26.
+
+<p align="center">
+  <img src="docs/assets/ios-26-glass.png" width="100%" alt="Sidebars, cards, pills and round controls over poppies, in light and dark: iOS 27 glass, iOS 26 Clear and iOS 26 Tinted">
+  <br>
+  <sub>Rendered by the <a href="examples/generations.rs">generations example</a></sub>
+</p>
+
+```rust
+use spark_glass::{Generation, Glass, Look};
+
+let look = Look { dark: true, generation: Generation::Os26Tinted, ..Default::default() };
+let pill = Glass::PlayerPill.paint_look([90.0, 155.0, 340.0, 68.0], 1.0, &look, [0.1; 3]);
+```
+
+It is the same glass and lens with other settings: the light comes from the top left corner and
+the one opposite, no dark ring runs outside the edge, and a control shows what is beneath it more
+sharply. Tinted lays a white or near-black veil over that. The slider does nothing here. These
+tones come from pictures of iOS 26 and macOS 26, not from a device, and large tinted panels over a
+bright page are an estimate.
+The Direct3D 11 renderer keeps the iOS 27 look.
+
+Sidebars change shape too. In iOS 27 they are flush with the window and have a material of their
+own. In iOS 26 they are rounded sheets of this glass, so a docked `Sidebar` or `SidePanel` stands 8
+points inside the bounds you give it. Draw the page behind it as well: it shows in that gap.
+`Glass::placed` says where the sheet is, for whatever you lay out on it.
+
 ## Morphing Shapes (Core CPU)
 
 `MorphShape` lives in the core crate (`src/morph.rs`) and depends only on `glam`,
